@@ -26,12 +26,14 @@ The default dataset is `supreme-corpus`, downloaded directly through ConvoKit in
 ## Contents
 
 - `notebooks/01_eda.ipynb` downloads the full corpus, checks quality, counts unique justice–case votes, and generates figures.
-- `reports/eda_report.md` is an unfilled report outline. Replace its prompts with measured results.
+- `notebooks/02_scdb_eda.ipynb` checks SCDB quality, inventories the extension, and measures case matching.
+- `reports/eda_report.md` contains the EDA progress report.
+- `reports/eda_report.pdf` is the one-page version for review and submission.
 - `reports/figures/` receives figures produced by the notebook.
 
 ## Interpretation
 
-The default notebook targets all records in the full corpus. Verify observed year coverage and distinguish observed counts from documentation estimates. No EDA findings have been generated yet.
+The default notebook targets all records in the full corpus. Verify observed year coverage and distinguish observed counts from documentation estimates. Saved notebook outputs and figures contain the current EDA results. The original download was verified to cover case-ID years 1955-2019. The separate extension adds terms 2020-2023.
 
 Question marks are a proxy for questions. Speaker changes alone do not establish interruptions. Justice questions must be linked to lawyer sides through validated transcript context. Vote labels are counted once per justice and case, with conflicting, missing, and ambiguous labels reported separately. When modeling, keep all votes and argument sessions from one case in the same split and remove fields available only after the decision.
 
@@ -41,3 +43,19 @@ Question marks are a proxy for questions. Speaker changes alone do not establish
 - Course project: https://jjacobs.me/dsan6000/final-project/
 
 The current starter runs local EDA with pandas. The planned distributed Spark pipeline will be developed for the cluster milestone.
+
+## Data locations and reproducing the SCDB analysis
+
+The shared S3 bucket uses these prefixes:
+
+- `s3://dsan6000-supreme-court-yg458/raw/supreme-corpus/` contains the original release.
+- `s3://dsan6000-supreme-court-yg458/raw/supplemental/` contains the 2020-2023 extension, original case metadata, and a source manifest.
+- `s3://dsan6000-supreme-court-yg458/raw/scdb/` contains the two SCDB 2024 Release 01 CSV files.
+
+Teammates need read access through their own AWS identities. Access from other Academy accounts is pending verification.
+
+To run `02_scdb_eda.ipynb`, first download the two CSV files into `data/scdb/`, the contents of the S3 `supplemental/` prefix into `data/supplemental/`, and the original `conversations.json` into `data/supreme-corpus/`. The local SCDB files checked for this analysis are UTF-8. Select the `.venv` kernel and run the notebook from the top.
+
+The optional S3 cells at the end of `01_eda.ipynb` prompt for temporary credentials using hidden input. They are unnecessary for the main local corpus analysis. Do not put credentials into code or saved outputs. Restarting the kernel clears the in-memory session.
+
+The report uses original-release speaking statistics from `01_eda.ipynb` and SCDB quality and linkage results from `02_scdb_eda.ipynb`. Detailed utterance feature integration for 2020-2023 remains pending.

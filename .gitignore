@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project data and local credentials
+data/
+.env
+.env.*
+!.env.example
+.aws/
+*.pem
+config.local.json

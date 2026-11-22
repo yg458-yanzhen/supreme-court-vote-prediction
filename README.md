@@ -19,21 +19,24 @@ python -m pip install -r requirements.txt
 jupyter lab
 ```
 
-Open `notebooks/01_eda.ipynb` and follow its cells in order. Enter the course S3 URI in the configuration cell, inspect the inventory, then choose the exact utterance and metadata file keys. Start with a bounded sample to inspect the schema. Increase the limit only after checking memory use.
+In VS Code, install the Microsoft Python and Jupyter extensions. Open `notebooks/01_eda.ipynb`, click **Select Kernel**, and select the repository's `.venv` Python interpreter. Run cells from the top.
 
-The notebook uses your AWS SDK default credential chain. In AWS Academy, use the current lab credentials including the session token, or run in the course environment with its existing AWS role. Keep credentials outside this repository. An AccessDenied response can mean the lab session expired or the course role lacks access.
+The default dataset is `supreme-2019`, downloaded directly through ConvoKit into the ignored local `data/` directory. This lets the team start EDA without AWS credentials. Start with this yearly release and record that scope in the report.
+
+The optional `notebooks/02_s3_inspection.ipynb` preserves the earlier S3 workflow. It requires a course S3 URI and working AWS credentials. Keep all credentials outside GitHub.
 
 ## Contents
 
-- `notebooks/01_eda.ipynb` inventories S3, samples utterances, inspects metadata, and produces initial figures.
+- `notebooks/01_eda.ipynb` downloads a yearly corpus, checks quality, counts unique justice–case votes, and generates figures.
+- `notebooks/02_s3_inspection.ipynb` optionally inventories S3 and inspects a bounded file-order sample.
 - `reports/eda_report.md` is an unfilled report outline. Replace its prompts with measured results.
 - `reports/figures/` receives figures produced by the notebook.
 
 ## Interpretation
 
-The initial utterance charts describe a bounded, file-order sample and may overrepresent particular years or cases. They must be labeled as sampled. The inventory counts all listed files under the supplied prefix. No EDA findings have been generated yet.
+The default notebook describes all records loaded from the selected yearly release, rather than the full 1955–2023 corpus. No EDA findings have been generated yet. The optional S3 notebook uses a bounded file-order sample whose year and case distribution may be uneven.
 
-Question marks are a proxy for questions. Speaker changes alone do not establish interruptions. Vote and side codes must be checked against the documentation, and missing or ambiguous codes must be counted separately. When modeling, keep all votes and argument sessions from one case in the same split and remove fields available only after the decision.
+Question marks are a proxy for questions. Speaker changes alone do not establish interruptions. Justice questions must be linked to lawyer sides through validated transcript context. Vote labels are counted once per justice and case, with conflicting, missing, and ambiguous labels reported separately. When modeling, keep all votes and argument sessions from one case in the same split and remove fields available only after the decision.
 
 ## Sources
 

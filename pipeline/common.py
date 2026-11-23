@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import os
+import pkgutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,7 +19,6 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-JUSTICE_MAP_CSV = REPO_ROOT / "ref" / "justice_map.csv"
 
 # The original ConvoKit release covers terms 1955-2019; the Oyez-scraped extension
 # adds 2020-2023. The extension's own 2019 folder is skipped so 2019 is not counted twice.
@@ -95,8 +96,12 @@ def read_scdb(spark: SparkSession, path: str, encoding: str) -> DataFrame:
 
 
 def read_justice_map(spark: SparkSession) -> DataFrame:
-    with JUSTICE_MAP_CSV.open(newline="") as handle:
-        rows = [(int(r["scdb_justice"]), r["scdb_justice_name"], r["convokit_id"]) for r in csv.DictReader(handle)]
+    """SCDB justice code -> ConvoKit speaker ID, from pipeline/justice_map.csv.
+
+    Read with pkgutil so it also works when the package is shipped to a cluster as a
+    zip (spark-submit --py-files pipeline.zip), where there is no repo folder on disk."""
+    text = pkgutil.get_data("pipeline", "justice_map.csv").decode("utf-8")
+    rows = [(int(r["scdb_justice"]), r["scdb_justice_name"], r["convokit_id"]) for r in csv.DictReader(io.StringIO(text))]
     schema = "scdb_justice int, scdb_justice_name string, convokit_id string"
     return spark.createDataFrame(rows, schema)
 

@@ -109,7 +109,7 @@ def build_label_table(case_map: DataFrame, scdb_labels: DataFrame) -> DataFrame:
                       "label_status", "vote_petitioner"))
     unmapped = labels.where(F.col("convokit_id").isNull()).count()
     if unmapped:
-        raise AssertionError(f"{unmapped} label rows have a justice missing from ref/justice_map.csv")
+        raise AssertionError(f"{unmapped} label rows have a justice missing from pipeline/justice_map.csv")
     assert_unique(labels, ["case_id", "scdb_justice"], "label table")
     return labels
 

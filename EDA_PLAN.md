@@ -38,7 +38,7 @@ The current EDA ([01_eda.ipynb](notebooks/01_eda.ipynb), [02_scdb_eda.ipynb](not
 
 ### B. Speakers and data quality: must-have (≈1 h)
 - Where the **88k utterances with no speaker type** are: by term and by case. Their question-mark rate (0.49) is close to justices' (0.55). Can some be assigned to a justice by name, or are they concentrated in early terms we might leave out?
-- Speaker IDs in transcripts that aren't in `ref/justice_map.csv` (expect none for justices).
+- Speaker IDs in transcripts that aren't in `pipeline/justice_map.csv` (expect none for justices).
 - Talk-time checks: drop segments whose stop time isn't after their start (about 60 per term, each off by around an hour). Then show the remaining durations and the share of utterances with no usable timing.
 - **Decision for us:** which first term to model from, based on speaker-ID quality.
 

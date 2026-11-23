@@ -4,3 +4,6 @@ matplotlib>=3.9,<4
 jupyterlab>=4.2,<5
 convokit>=5.0,<6
 ipykernel>=6.29,<8
+# Spark 3.5 runs on Java 8/11/17 and Python 3.8-3.11; matches EMR 7.x.
+pyspark>=3.5.3,<3.6
+pytest>=8,<9

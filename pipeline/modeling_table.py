@@ -24,7 +24,7 @@ from pyspark.sql import functions as F
 from pipeline.argument_features import case_argument_features, justice_argument_features, turns_in_context
 from pipeline.case_features import build_case_features, build_justice_history, build_prior_outcome_rates
 from pipeline.common import (assert_unique, base_arg_parser, get_spark, paths_from_args, read_justice_map,
-                             read_scdb)
+                             read_scdb, write_by_term, write_small)
 from pipeline.feature_catalog import FEATURES, check_columns
 
 
@@ -100,8 +100,8 @@ def main() -> None:
                "court_history": court_history, "argument_features": justice_args, "case_argument_features": case_args,
                **{f"prior_outcome_rates_{dimension}": rates for dimension, rates in prior_outcome_rates.items()}}
     for name, frame in outputs.items():
-        frame.write.mode("overwrite").parquet(paths.out(name))
-    table.write.mode("overwrite").partitionBy("term").parquet(paths.out("modeling_table"))
+        write_small(frame, paths.out(name))
+    write_by_term(table, paths.out("modeling_table"))
 
     valid = table.where("vote_petitioner IS NOT NULL")
     modern = valid.where("term >= 1980").cache()

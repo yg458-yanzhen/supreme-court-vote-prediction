@@ -10,7 +10,7 @@ from pyspark.sql import SparkSession
 
 from pipeline.argument_features import case_argument_features, justice_argument_features, turns_in_context
 from pipeline.case_features import build_justice_history, build_prior_outcome_rates
-from pipeline.common import Paths, read_justice_map, read_utterances, use_current_python_for_local_workers
+from pipeline.common import SPARK_SQL_SETTINGS, Paths, read_justice_map, read_utterances, use_current_python_for_local_workers
 from pipeline.feature_catalog import FEATURES, check_columns
 from pipeline.utterances import clean_utterances
 
@@ -20,6 +20,8 @@ def spark():
     use_current_python_for_local_workers()
     session = (SparkSession.builder.master("local[2]").appName("feature-tests")
                .config("spark.sql.shuffle.partitions", "2").getOrCreate())
+    for key, value in SPARK_SQL_SETTINGS.items():
+        session.conf.set(key, value)
     yield session
 
 

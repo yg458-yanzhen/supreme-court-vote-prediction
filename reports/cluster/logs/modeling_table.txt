@@ -1,0 +1,56 @@
+== modeling_table started 2026-11-25 03:33:00 UTC on spark://172.31.37.218:7077
+WARNING: Using incubator modules: jdk.incubator.vector
+The jars for the packages stored in: /home/ubuntu/.ivy2.5.2/jars
+org.apache.hadoop#hadoop-aws added as a dependency
+	:: modules in use:
+	org.apache.hadoop#hadoop-aws;3.5.0 from central in [default]
+	org.wildfly.openssl#wildfly-openssl;2.2.5.Final from central in [default]
+	software.amazon.awssdk#bundle;2.35.4 from central in [default]
+	software.amazon.s3.analyticsaccelerator#analyticsaccelerator-s3;1.3.1 from central in [default]
+	0 artifacts copied, 4 already retrieved (0kB/9ms)
+/home/ubuntu/spark-4.3.0-bin-hadoop3/python/lib/pyspark.zip/pyspark/testing/utils.py:127: FutureWarning: PySpark does not yet fully support pandas >= 3.0.0. Some features may not work correctly. It is recommended to use pandas < 3.0.0 for now.
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+ MapPartitionsRDD[23] at count at DirectMethodHandleAccessor.java:103), which has no missing parents
+ MapPartitionsRDD[23] at count at DirectMethodHandleAccessor.java:103) (first 15 tasks are for partitions Vector(0, 1, 2, 3, 4, 5))
+   +- BroadcastHashJoin [scdb_docket_id#81], [scdb_docket_id#326], Inner, BuildLeft, false, false
+      :- BroadcastExchange HashedRelationBroadcastMode(List(input[1, string, false]),false), [plan_id=67]
+      :  +- Filter isnotnull(scdb_docket_id#81)
+      :     +- FileScan parquet [case_id#79,scdb_docket_id#81] Batched: true, DataFilters: [isnotnull(scdb_docket_id#81)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[s3a://dsan6000-supreme-court-sv642/processed/case_map], PartitionFilte... MapPartitionsRDD[63] at count at DirectMethodHandleAccessor.java:103), which has no missing parents
+   +- BroadcastHashJoin [scdb_docket_id#81], [scdb_docket_id#326], Inner, BuildLeft, false, false
+      :- BroadcastExchange HashedRelationBroadcastMode(List(input[1, string, false]),false), [plan_id=67]
+      :  +- Filter isnotnull(scdb_docket_id#81)
+      :     +- FileScan parquet [case_id#79,scdb_docket_id#81] Batched: true, DataFilters: [isnotnull(scdb_docket_id#81)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[s3a://dsan6000-supreme-court-sv642/processed/case_map], PartitionFilte... MapPartitionsRDD[63] at count at DirectMethodHandleAccessor.java:103) (first 15 tasks are for partitions Vector(0))
+   +- SortMergeJoin [case_id#0], [case_id#4350], LeftOuter
+   +- SortMergeJoin [case_id#0], [case_id#4350], LeftOuter
+   +- SortMergeJoin [issue_area#344, term#12], [issue_area#6949, term#7004], LeftOuter
+      :- Sort [issue_area#344 ASC NULLS FIRST, term#12 ASC NULLS FIRST], false, 0
+      :  +- Exchange hashpartitioning(issue_area#344, term#12, 24), ENSURE_REQUIREMENTS, [plan_id=1771]
+   +- SortMergeJoin [issue_area#344, term#12], [issue_area#6949, term#7004], LeftOuter
+      :- Sort [issue_area#344 ASC NULLS FIRST, term#12 ASC NULLS FIRST], false, 0
+      :  +- Exchange hashpartitioning(issue_area#344, term#12, 24), ENSURE_REQUIREMENTS, [plan_id=1771]
+   +- InMemoryTableScan [case_id#0, scdb_docket_id#2, term#12, scdb_justice#4, convokit_id#6, release#1, vote_petitioner#11, label_status#10, natural_court#327, petitioner_type#328, respondent_type#329, petitioner_is_us#330, respondent_is_us#331, jurisdiction#332, cert_reason#333, case_origin#334, case_source#335, lc_disposition#336, lc_direction#337, lc_disagreement#338, three_judge_court#339, admin_action_reviewed#340, argued_twice#341, argument_month#342, consolidated_dockets#343, ... 63 more fields], [isnotnull(term#12), isnotnull(vote_petitioner#11), (term#12 >= 1980)]
+         +- InMemoryRelation [case_id#0, scdb_docket_id#2, term#12, scdb_justice#4, convokit_id#6, release#1, vote_petitioner#11, label_status#10, natural_court#327, petitioner_type#328, respondent_type#329, petitioner_is_us#330, respondent_is_us#331, jurisdiction#332, cert_reason#333, case_origin#334, case_source... MapPartitionsRDD[673] at count at DirectMethodHandleAccessor.java:103), which has no missing parents
+   +- InMemoryTableScan [case_id#0, scdb_docket_id#2, term#12, scdb_justice#4, convokit_id#6, release#1, vote_petitioner#11, label_status#10, natural_court#327, petitioner_type#328, respondent_type#329, petitioner_is_us#330, respondent_is_us#331, jurisdiction#332, cert_reason#333, case_origin#334, case_source#335, lc_disposition#336, lc_direction#337, lc_disagreement#338, three_judge_court#339, admin_action_reviewed#340, argued_twice#341, argument_month#342, consolidated_dockets#343, ... 63 more fields], [isnotnull(term#12), isnotnull(vote_petitioner#11), (term#12 >= 1980)]
+         +- InMemoryRelation [case_id#0, scdb_docket_id#2, term#12, scdb_justice#4, convokit_id#6, release#1, vote_petitioner#11, label_status#10, natural_court#327, petitioner_type#328, respondent_type#329, petitioner_is_us#330, respondent_is_us#331, jurisdiction#332, cert_reason#333, case_origin#334, case_source... MapPartitionsRDD[673] at count at DirectMethodHandleAccessor.java:103) (first 15 tasks are for partitions Vector(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14))
+== modeling_table: 62,338 rows, 88 columns; 60,194 valid votes; 34,237 from 1980 on
+== Missing share of key features (valid votes, 1980 on)
+|justice_prior_liberal_share|ideology_vs_lower_court|lc_direction|word_share_to_petitioner|first_question_delay_diff_s|lawyer_airtime_diff|others_word_share_to_petitioner|
+|0.032                      |0.032                  |0.0         |0.223                   |0.466                      |0.055              |0.024                          |
+== Single-feature AUC vs vote for the petitioner (1980 on; 0.5 = no signal)
+  ideology_vs_lower_court              0.647
+  justice_prior_petitioner_share_same_lc_direction 0.649
+  prior_petitioner_win_rate_case_source 0.530
+  prior_petitioner_win_rate_petitioner_type 0.550
+  petitioner_is_us                     0.517
+  word_share_to_petitioner             0.341
+  interruption_diff                    0.362
+  question_diff                        0.377
+  lawyer_airtime_diff                  0.615
+  first_question_delay_diff_s          0.574
+  others_word_share_to_petitioner      0.414
+  leading_questions_diff               0.440
+Wrote case_features, justice_history, justice_issue_history, justice_lc_history, court_history, argument_features, case_argument_features, prior_outcome_rates_case_source, prior_outcome_rates_petitioner_type, prior_outcome_rates_respondent_type, prior_outcome_rates_cert_reason, prior_outcome_rates_issue_area, modeling_table under s3a://dsan6000-supreme-court-sv642/processed
+== modeling_table finished with exit 0 in 255s

@@ -81,9 +81,16 @@ def use_current_python_for_local_workers() -> None:
         os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
 
+# Same SQL behavior on Spark 3.5 (laptops) and Spark 4.x (the class cluster). Spark 4 turns ANSI mode on
+# by default, which makes casting an empty SCDB cell ('') to a number an error instead of null.
+SPARK_SQL_SETTINGS = {"spark.sql.session.timeZone": "UTC", "spark.sql.ansi.enabled": "false"}
+
+
 def get_spark(app_name: str) -> SparkSession:
     use_current_python_for_local_workers()
-    builder = SparkSession.builder.appName(app_name).config("spark.sql.session.timeZone", "UTC")
+    builder = SparkSession.builder.appName(app_name)
+    for key, value in SPARK_SQL_SETTINGS.items():
+        builder = builder.config(key, value)
     if "PYSPARK_GATEWAY_PORT" not in os.environ:
         # Launched with `python -m` on a laptop: the default 1 GB driver heap is too small for the
         # full corpus. On a cluster, spark-submit / the cluster config sets memory instead.
@@ -154,6 +161,20 @@ def read_utterances(spark: SparkSession, paths: Paths, extension_years=EXTENSION
         F.from_json("meta.start_times", "array<double>").alias("start_times"),
         F.from_json("meta.stop_times", "array<double>").alias("stop_times"),
     )
+
+
+def write_by_term(df: DataFrame, path: str) -> None:
+    """Write a table partitioned by term with ONE file per term.
+
+    Without the repartition, each of Spark's shuffle partitions writes its own file into every term
+    folder (up to 200 x 69 files). On S3 each file's commit is a copy, done one at a time, so a
+    13,000-file write spent 30+ minutes committing on the class cluster."""
+    df.repartition("term").write.mode("overwrite").partitionBy("term").parquet(path)
+
+
+def write_small(df: DataFrame, path: str) -> None:
+    """Write a small table (a few MB) as a single file, for the same reason as write_by_term."""
+    df.coalesce(1).write.mode("overwrite").parquet(path)
 
 
 def assert_unique(df: DataFrame, cols: list[str], name: str) -> None:

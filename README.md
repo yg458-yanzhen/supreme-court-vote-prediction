@@ -10,7 +10,7 @@ We plan to link ConvoKit Supreme Court oral arguments with the Supreme Court Dat
 
 ## Start the EDA
 
-Use Python 3.11 or newer. In a terminal inside this repository, run:
+Use Python 3.11 (the Spark pipeline needs it; PySpark 3.5 does not support 3.12+ reliably). In a terminal inside this repository, run:
 
 ```bash
 python3 -m venv .venv
@@ -36,6 +36,35 @@ The default dataset is `supreme-corpus`, downloaded directly through ConvoKit in
 The default notebook targets all records in the full corpus. Verify observed year coverage and distinguish observed counts from documentation estimates. Saved notebook outputs and figures contain the current EDA results. The original download was verified to cover case-ID years 1955-2019. The separate extension adds terms 2020-2023.
 
 Question marks are a proxy for questions. Speaker changes alone do not establish interruptions. Justice questions must be linked to lawyer sides through validated transcript context. Vote labels are counted once per justice and case, with conflicting, missing, and ambiguous labels reported separately. When modeling, keep all votes and argument sessions from one case in the same split and remove fields available only after the decision.
+
+## Spark pipeline
+
+Needs Java 11 or 17 and Python 3.11 (PySpark 3.5 does not support 3.13). Put the data in `data/` using the layout in "Data locations" below. Use the official SCDB 2024 Release 01 CSVs, which are UTF-8 (pass `--scdb-encoding cp1252` only for a re-encoded copy). Then run:
+
+**Setting up S3 and the cluster: follow [DATA_SETUP.md](DATA_SETUP.md).**
+
+```bash
+python -m pipeline.check_raw
+```
+
+```bash
+python -m pipeline.labels
+```
+
+```bash
+python -m pipeline.vote_table
+```
+
+```bash
+python -m pytest tests -q
+```
+
+- `pipeline/check_raw.py` checks every raw input against the known file sizes, row counts and encoding before anything else runs. The target is 20/20 checks passed.
+- `pipeline/labels.py` builds vote labels from SCDB for every term (`partyWinning` + `majority`). It writes `data/processed/case_map` and `data/processed/vote_labels`, then checks the labels against ConvoKit's `votes_side`. Do not use the extension's `votes_side`: it marks every respondent win as -1.
+- `pipeline/vote_table.py` builds `data/processed/justice_case`. That table has one row per justice per case and starts from the votes. Argument features are attached afterward, so justices who never spoke stay in with zeros and `is_silent = true`.
+- `pipeline/justice_map.csv` maps SCDB justice codes to ConvoKit speaker IDs.
+- All three scripts take `--data-root` and `--out-root`, which can be `s3://` prefixes on EMR. To run on a cluster, ship the code as a zip with `spark-submit --py-files pipeline.zip` (see DATA_SETUP.md §6–7).
+- The speaking table in `notebooks/01_eda.ipynb` is EDA only and is replaced by `justice_case`.
 
 ## Sources
 

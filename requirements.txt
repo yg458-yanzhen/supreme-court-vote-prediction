@@ -7,3 +7,12 @@ ipykernel>=6.29,<8
 # Spark 3.5 runs on Java 8/11/17 and Python 3.8-3.11; matches EMR 7.x.
 pyspark>=3.5.3,<3.6
 pytest>=8,<9
+# EDA: Polars reads the pipeline's Parquet tables; seaborn for charts
+polars>=1.0,<2
+pyarrow>=15
+seaborn>=0.13,<0.14
+# EDA embeddings (scripts/embed_turns.py, notebook section 6)
+sentence-transformers>=3,<6
+torch>=2.4
+scikit-learn>=1.5,<2
+umap-learn>=0.5.7,<0.6

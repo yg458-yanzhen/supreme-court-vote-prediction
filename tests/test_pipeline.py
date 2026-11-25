@@ -9,6 +9,7 @@ from pyspark.sql import SparkSession
 
 from pipeline.common import Paths, read_justice_map, read_utterances, use_current_python_for_local_workers
 from pipeline.labels import build_case_map, build_label_table, scdb_vote_labels
+from pipeline.utterances import clean_utterances
 from pipeline.vote_table import build_justice_case_table
 
 
@@ -94,3 +95,25 @@ def test_silent_justice_kept_and_unknown_speakers_counted(spark, tmp_path):
     assert (thomas.n_utterances, thomas.is_silent, thomas.vote_petitioner) == (0, True, 0)
     assert thomas.case_n_unknown_speaker_utterances == 1
     assert table[("2020_19-9", "j__clarence_thomas")].vote_petitioner == 1
+
+
+def test_clean_utterances_order_dashes_and_durations(spark, tmp_path):
+    _write_jsonl(tmp_path / "supreme-corpus" / "utterances.jsonl", [
+        {"id": "7__2_014", "conversation_id": "7", "speaker": "advocate_a", "text": "That is one --",
+         "meta": {"case_id": "2019_18-1", "speaker_type": "A", "side": 1,
+                  # second segment ends at 0.0: the broken end-of-section timestamp
+                  "start_times": [10.0, 3755.4], "stop_times": [12.5, 0.0]}},
+        {"id": "7__2_015", "conversation_id": "7", "speaker": "j__elena_kagan", "text": "-- but why?",
+         "meta": {"case_id": "2019_18-1", "speaker_type": "J", "side": None,
+                  "start_times": [12.5], "stop_times": [14.0]}},
+    ])
+    for y in (2020,):
+        _write_jsonl(tmp_path / "supplemental" / f"supreme-{y}" / "utterances.jsonl", [])
+    paths = Paths(data_root=str(tmp_path), out_root=str(tmp_path / "out"))
+    rows = {r.utterance_id: r for r in clean_utterances(read_utterances(spark, paths, extension_years=(2020,))).collect()}
+    lawyer, justice = rows["7__2_014"], rows["7__2_015"]
+    assert (lawyer.term, lawyer.section, lawyer.turn) == (2019, 2, 14)
+    assert lawyer.ends_with_dash and not lawyer.starts_with_dash
+    assert justice.starts_with_dash and justice.n_question_marks == 1
+    assert lawyer.duration_s == pytest.approx(2.5) and lawyer.n_bad_segments == 1
+    assert justice.duration_s == pytest.approx(1.5) and justice.n_bad_segments == 0

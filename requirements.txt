@@ -11,3 +11,8 @@ pytest>=8,<9
 polars>=1.0,<2
 pyarrow>=15
 seaborn>=0.13,<0.14
+# EDA embeddings (scripts/embed_turns.py, notebook section 6)
+sentence-transformers>=3,<6
+torch>=2.4
+scikit-learn>=1.5,<2
+umap-learn>=0.5.7,<0.6

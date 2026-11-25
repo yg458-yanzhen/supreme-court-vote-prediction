@@ -27,6 +27,7 @@ The default dataset is `supreme-corpus`, downloaded directly through ConvoKit in
 
 - `notebooks/01_eda.ipynb` downloads the full corpus, checks quality, counts unique justice–case votes, and generates figures.
 - `notebooks/02_scdb_eda.ipynb` checks SCDB quality, inventories the extension, and measures case matching.
+- `notebooks/04_walkthrough.ipynb` is the main EDA, run in Polars on the pipeline's Parquet tables for 1955–2023. It covers the data by term, what's in `utterances`, who talks, nine argument metrics checked against the votes, what justices say to each side, data traps, and interruptions. Run the four pipeline steps below first.
 - `reports/eda_report.md` contains the EDA progress report.
 - `reports/eda_report.pdf` is the one-page version for review and submission.
 - `reports/figures/` receives figures produced by the notebook.
@@ -56,14 +57,19 @@ python -m pipeline.vote_table
 ```
 
 ```bash
+python -m pipeline.utterances
+```
+
+```bash
 python -m pytest tests -q
 ```
 
 - `pipeline/check_raw.py` checks every raw input against the known file sizes, row counts and encoding before anything else runs. The target is 20/20 checks passed.
 - `pipeline/labels.py` builds vote labels from SCDB for every term (`partyWinning` + `majority`). It writes `data/processed/case_map` and `data/processed/vote_labels`, then checks the labels against ConvoKit's `votes_side`. Do not use the extension's `votes_side`: it marks every respondent win as -1.
 - `pipeline/vote_table.py` builds `data/processed/justice_case`. That table has one row per justice per case and starts from the votes. Argument features are attached afterward, so justices who never spoke stay in with zeros and `is_silent = true`.
+- `pipeline/utterances.py` saves every utterance from both sources as one clean table (`data/processed/utterances`, partitioned by term). Each row has its order in the session (`section` = one lawyer's time at the podium, `turn`), word and question-mark counts, `--` cut-off markers, and talk time with broken timestamp segments dropped.
 - `pipeline/justice_map.csv` maps SCDB justice codes to ConvoKit speaker IDs.
-- All three scripts take `--data-root` and `--out-root`, which can be `s3://` prefixes on EMR. To run on a cluster, ship the code as a zip with `spark-submit --py-files pipeline.zip` (see DATA_SETUP.md §6–7).
+- All four scripts take `--data-root` and `--out-root`, which can be `s3://` prefixes on EMR. To run on a cluster, ship the code as a zip with `spark-submit --py-files pipeline.zip` (see DATA_SETUP.md §6–7).
 - The speaking table in `notebooks/01_eda.ipynb` is EDA only and is replaced by `justice_case`.
 
 ## Sources

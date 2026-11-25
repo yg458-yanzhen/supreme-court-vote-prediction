@@ -84,6 +84,10 @@ def use_current_python_for_local_workers() -> None:
 def get_spark(app_name: str) -> SparkSession:
     use_current_python_for_local_workers()
     builder = SparkSession.builder.appName(app_name).config("spark.sql.session.timeZone", "UTC")
+    if "PYSPARK_GATEWAY_PORT" not in os.environ:
+        # Launched with `python -m` on a laptop: the default 1 GB driver heap is too small for the
+        # full corpus. On a cluster, spark-submit / the cluster config sets memory instead.
+        builder = builder.config("spark.driver.memory", os.environ.get("SCOTUS_DRIVER_MEMORY", "6g"))
     spark = builder.getOrCreate()
     if spark.sparkContext.master.startswith("local"):
         spark.conf.set("spark.sql.shuffle.partitions", "8")

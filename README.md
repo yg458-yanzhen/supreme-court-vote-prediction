@@ -61,6 +61,10 @@ python -m pipeline.utterances
 ```
 
 ```bash
+python -m pipeline.modeling_table
+```
+
+```bash
 python -m pytest tests -q
 ```
 
@@ -68,8 +72,17 @@ python -m pytest tests -q
 - `pipeline/labels.py` builds vote labels from SCDB for every term (`partyWinning` + `majority`). It writes `data/processed/case_map` and `data/processed/vote_labels`, then checks the labels against ConvoKit's `votes_side`. Do not use the extension's `votes_side`: it marks every respondent win as -1.
 - `pipeline/vote_table.py` builds `data/processed/justice_case`. That table has one row per justice per case and starts from the votes. Argument features are attached afterward, so justices who never spoke stay in with zeros and `is_silent = true`.
 - `pipeline/utterances.py` saves every utterance from both sources as one clean table (`data/processed/utterances`, partitioned by term). Each row has its order in the session (`section` = one lawyer's time at the podium, `turn`), word and question-mark counts, `--` cut-off markers, and talk time with broken timestamp segments dropped.
+- `pipeline/modeling_table.py` builds every feature and the **modeling table** (`data/processed/modeling_table`, one row per justice per case, partitioned by term). It also writes the intermediate tables it joins:
+  - `case_features`: pre-decision SCDB facts and argument-format flags
+  - `justice_history`, `justice_issue_history`, `justice_lc_history`, `court_history`: built from earlier terms only
+  - `prior_outcome_rates_*`: petitioner win rates in earlier terms by lower court, party type, cert reason and issue area
+  - `argument_features` and `case_argument_features`: the EDA's argument metrics, ported to Spark
+- `pipeline/feature_catalog.py` lists every modeling-table column: its group, its meaning, whether it's coded from the opinion, and whether it carries over to later terms.
+  - **Groups:** A = case facts and justice history; B = argument behavior; context = format and data quality.
+  - **Ready-made column lists for models A, B and C:** `MODEL_A_COLUMNS`, `MODEL_B_COLUMNS`, `MODEL_C_COLUMNS`.
+  - **Guard:** the build fails if a post-decision SCDB field or an unlisted column appears.
 - `pipeline/justice_map.csv` maps SCDB justice codes to ConvoKit speaker IDs.
-- All four scripts take `--data-root` and `--out-root`, which can be `s3://` prefixes on EMR. To run on a cluster, ship the code as a zip with `spark-submit --py-files pipeline.zip` (see DATA_SETUP.md §6–7).
+- All the pipeline scripts take `--data-root` and `--out-root`, which can be `s3://` prefixes on EMR. To run on a cluster, ship the code as a zip with `spark-submit --py-files pipeline.zip` (see DATA_SETUP.md §6–7).
 - The speaking table in `notebooks/01_eda.ipynb` is EDA only and is replaced by `justice_case`.
 
 ## Sources

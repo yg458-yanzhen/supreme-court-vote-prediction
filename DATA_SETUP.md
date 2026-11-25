@@ -180,6 +180,8 @@ aws s3 cp pipeline.zip                 s3://$BUCKET/code/
 aws s3 cp pipeline/check_raw.py        s3://$BUCKET/code/
 aws s3 cp pipeline/labels.py           s3://$BUCKET/code/
 aws s3 cp pipeline/vote_table.py       s3://$BUCKET/code/
+aws s3 cp pipeline/utterances.py       s3://$BUCKET/code/
+aws s3 cp pipeline/modeling_table.py   s3://$BUCKET/code/
 ```
 
 Run on the cluster (on EMR, from the main node over SSH, or as an EMR Step with the same arguments):
@@ -216,6 +218,18 @@ spark-submit --deploy-mode client \
   s3://$BUCKET/code/vote_table.py \
   --data-root s3://$BUCKET/raw \
   --out-root  s3://$BUCKET/processed
+
+spark-submit --deploy-mode client \
+  --py-files s3://$BUCKET/code/pipeline.zip \
+  s3://$BUCKET/code/utterances.py \
+  --data-root s3://$BUCKET/raw \
+  --out-root  s3://$BUCKET/processed
+
+spark-submit --deploy-mode client \
+  --py-files s3://$BUCKET/code/pipeline.zip \
+  s3://$BUCKET/code/modeling_table.py \
+  --data-root s3://$BUCKET/raw \
+  --out-root  s3://$BUCKET/processed
 ```
 
 What you should see (from the EDA notebooks and our 2019-2023 test run):
@@ -223,7 +237,13 @@ What you should see (from the EDA notebooks and our 2019-2023 test run):
 - **Cross-check vs ConvoKit:** nearly all `both valid, agree`. **Any `DISAGREE` rows are worth a look before moving on.**
 - **2020–2023 valid votes by term:** 485 / 538 / 503 / 547, with petitioner share 0.60–0.68.
 - **vote_table:** `Rows: N (same as label table)`. The silent share will be far higher in early terms than the 4.4% we saw for 2019–23.
-- Outputs: `processed/case_map/`, `processed/vote_labels/term=…/`, `processed/justice_case/term=…/`.
+- **utterances:** 1,775,715 utterances (1,700,789 original + 74,926 extension).
+- **modeling_table** (full local run on 2026-11-24, 63 s on a laptop):
+  - **62,338 rows, 88 columns**; 60,194 valid votes, 34,237 of them from 1980 on.
+  - Single-feature AUCs (1980 on): `ideology_vs_lower_court` 0.647, `word_share_to_petitioner` 0.341, `lawyer_airtime_diff` 0.615.
+- Outputs:
+  - **Labels and transcripts:** `processed/case_map/`, `processed/vote_labels/term=…/`, `processed/justice_case/term=…/`, `processed/utterances/term=…/`
+  - **Model features:** the feature tables listed in the README, plus `processed/modeling_table/term=…/`. The model reads this one table.
 
 Notes:
 - **`--deploy-mode client`** so the printed summaries appear in your terminal. In `cluster` mode they go to the driver's log in YARN.

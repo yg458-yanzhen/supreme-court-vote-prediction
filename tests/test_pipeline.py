@@ -7,7 +7,7 @@ import json
 import pytest
 from pyspark.sql import SparkSession
 
-from pipeline.common import Paths, read_justice_map, read_utterances, use_current_python_for_local_workers
+from pipeline.common import SPARK_SQL_SETTINGS, Paths, read_justice_map, read_utterances, use_current_python_for_local_workers
 from pipeline.labels import build_case_map, build_label_table, scdb_vote_labels
 from pipeline.utterances import clean_utterances
 from pipeline.vote_table import build_justice_case_table
@@ -18,6 +18,8 @@ def spark():
     use_current_python_for_local_workers()
     session = (SparkSession.builder.master("local[2]").appName("tests")
                .config("spark.sql.shuffle.partitions", "2").getOrCreate())
+    for key, value in SPARK_SQL_SETTINGS.items():
+        session.conf.set(key, value)
     yield session
     session.stop()
 

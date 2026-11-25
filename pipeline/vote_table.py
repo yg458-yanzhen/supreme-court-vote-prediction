@@ -14,7 +14,8 @@ from __future__ import annotations
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 
-from pipeline.common import assert_unique, base_arg_parser, get_spark, paths_from_args, read_utterances
+from pipeline.common import (assert_unique, base_arg_parser, get_spark, paths_from_args, read_utterances,
+                             write_by_term)
 
 JUSTICE_FEATURES = ["n_utterances", "n_words", "n_question_marks", "n_sessions_spoken"]
 # Post-decision fields used to derive the label. They stay in vote_labels for auditing but
@@ -77,7 +78,7 @@ def main() -> None:
     n_labels, n_table = labels.count(), table.count()
     if n_labels != n_table:
         raise AssertionError(f"row count changed: {n_labels} labels -> {n_table} table rows")
-    table.write.mode("overwrite").partitionBy("term").parquet(paths.out("justice_case"))
+    write_by_term(table, paths.out("justice_case"))
 
     valid = table.where("vote_petitioner IS NOT NULL")
     n_valid, n_silent = valid.count(), valid.where("is_silent").count()

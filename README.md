@@ -61,6 +61,10 @@ python -m pipeline.utterances
 ```
 
 ```bash
+python -m pipeline.modeling_table
+```
+
+```bash
 python -m pytest tests -q
 ```
 
@@ -68,8 +72,17 @@ python -m pytest tests -q
 - `pipeline/labels.py` builds vote labels from SCDB for every term (`partyWinning` + `majority`). It writes `data/processed/case_map` and `data/processed/vote_labels`, then checks the labels against ConvoKit's `votes_side`. Do not use the extension's `votes_side`: it marks every respondent win as -1.
 - `pipeline/vote_table.py` builds `data/processed/justice_case`. That table has one row per justice per case and starts from the votes. Argument features are attached afterward, so justices who never spoke stay in with zeros and `is_silent = true`.
 - `pipeline/utterances.py` saves every utterance from both sources as one clean table (`data/processed/utterances`, partitioned by term). Each row has its order in the session (`section` = one lawyer's time at the podium, `turn`), word and question-mark counts, `--` cut-off markers, and talk time with broken timestamp segments dropped.
+- `pipeline/modeling_table.py` builds every feature and the **modeling table** (`data/processed/modeling_table`, one row per justice per case, partitioned by term). It also writes the intermediate tables it joins:
+  - `case_features`: pre-decision SCDB facts and argument-format flags
+  - `justice_history`, `justice_issue_history`, `justice_lc_history`, `court_history`: built from earlier terms only
+  - `prior_outcome_rates_*`: petitioner win rates in earlier terms by lower court, party type, cert reason and issue area
+  - `argument_features` and `case_argument_features`: the EDA's argument metrics, ported to Spark
+- `pipeline/feature_catalog.py` lists every modeling-table column: its group, its meaning, whether it's coded from the opinion, and whether it carries over to later terms.
+  - **Groups:** A = case facts and justice history; B = argument behavior; context = format and data quality.
+  - **Ready-made column lists for models A, B and C:** `MODEL_A_COLUMNS`, `MODEL_B_COLUMNS`, `MODEL_C_COLUMNS`.
+  - **Guard:** the build fails if a post-decision SCDB field or an unlisted column appears.
 - `pipeline/justice_map.csv` maps SCDB justice codes to ConvoKit speaker IDs.
-- All four scripts take `--data-root` and `--out-root`, which can be `s3://` prefixes on EMR. To run on a cluster, ship the code as a zip with `spark-submit --py-files pipeline.zip` (see DATA_SETUP.md §6–7).
+- All the pipeline scripts take `--data-root` and `--out-root`, which can be `s3://` prefixes on EMR. To run on a cluster, ship the code as a zip with `spark-submit --py-files pipeline.zip` (see DATA_SETUP.md §6–7).
 - The speaking table in `notebooks/01_eda.ipynb` is EDA only and is replaced by `justice_case`.
 
 ## Sources
@@ -81,13 +94,20 @@ The current starter runs local EDA with pandas. The planned distributed Spark pi
 
 ## Data locations and reproducing the SCDB analysis
 
-The shared S3 bucket uses these prefixes:
+**Project bucket:** `s3://dsan6000-supreme-court-sv642`. It's private, with public access blocked and default encryption on. It was filled from the public sources and passes `check_raw` 20/20.
 
-- `s3://dsan6000-supreme-court-yg458/raw/supreme-corpus/` contains the original release.
-- `s3://dsan6000-supreme-court-yg458/raw/supplemental/` contains the 2020-2023 extension, original case metadata, and a source manifest.
-- `s3://dsan6000-supreme-court-yg458/raw/scdb/` contains the two SCDB 2024 Release 01 CSV files.
+- `raw/`: the layout the pipeline expects (DATA_SETUP.md §1):
+  - `raw/scdb/`: official SCDB 2024_01 CSVs, UTF-8
+  - `raw/supreme-corpus/`: ConvoKit, 1955–2019
+  - `raw/supplemental/supreme-2020…2023/`: the Oyez extension
+  - `raw/supplemental/case-metadata/cases.jsonl`
+- `processed/`: every pipeline output, including `modeling_table`, written by the cluster run on 2026-11-25.
+- `code/`: the zipped pipeline (`pipeline.zip`), the step scripts, and `run_step.sh` (the spark-submit wrapper used on the class cluster).
+- `logs/`: console logs and Spark event logs from the cluster runs.
 
-Teammates need read access through their own AWS identities. Access from other Academy accounts is pending verification.
+The cluster setup, job timings and screenshots for the Spark Cluster Usage Report are in `reports/cluster/setup_report.md`.
+
+**Teammate access:** each teammate's lab role still has to be added to the bucket policy (DATA_SETUP.md §0b). The earlier bucket `dsan6000-supreme-court-yg458` wasn't readable from other members' AWS accounts.
 
 To run `02_scdb_eda.ipynb`, first download the two CSV files into `data/scdb/`, the contents of the S3 `supplemental/` prefix into `data/supplemental/`, and the original `conversations.json` into `data/supreme-corpus/`. The local SCDB files checked for this analysis are UTF-8. Select the `.venv` kernel and run the notebook from the top.
 

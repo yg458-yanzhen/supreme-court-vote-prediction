@@ -1,0 +1,127 @@
+== vote_table started 2026-11-25 03:28:54 UTC on spark://172.31.37.218:7077
+WARNING: Using incubator modules: jdk.incubator.vector
+The jars for the packages stored in: /home/ubuntu/.ivy2.5.2/jars
+org.apache.hadoop#hadoop-aws added as a dependency
+	:: modules in use:
+	org.apache.hadoop#hadoop-aws;3.5.0 from central in [default]
+	org.wildfly.openssl#wildfly-openssl;2.2.5.Final from central in [default]
+	software.amazon.awssdk#bundle;2.35.4 from central in [default]
+	software.amazon.s3.analyticsaccelerator#analyticsaccelerator-s3;1.3.1 from central in [default]
+	0 artifacts copied, 4 already retrieved (0kB/8ms)
+/home/ubuntu/spark-4.3.0-bin-hadoop3/python/lib/pyspark.zip/pyspark/testing/utils.py:127: FutureWarning: PySpark does not yet fully support pandas >= 3.0.0. Some features may not work correctly. It is recommended to use pandas < 3.0.0 for now.
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+ MapPartitionsRDD[6] at count at DirectMethodHandleAccessor.java:103), which has no missing parents
+ MapPartitionsRDD[6] at count at DirectMethodHandleAccessor.java:103) (first 15 tasks are for partitions Vector(0, 1, 2, 3, 4, 5))
+:  +- FileScan json [id#78,conversation_id#79,speaker#80,text#81,meta#82] Batched: false, DataFilters: [], Format: JSON, Location: InMemoryFileIndex(1 paths)[s3a://dsan6000-supreme-court-sv642/raw/supreme-corpus/utterances.jsonl], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<id:string,conversation_id:string,speaker:string,text:string,meta:struct<case_id:string,spe...
+:  +- FileScan json [id#78,conversation_id#79,speaker#80,text#81,meta#82] Batched: false, DataFilters: [], Format: JSON, Location: InMemoryFileIndex(1 paths)[s3a://dsan6000-supreme-court-sv642/raw/supreme-corpus/utterances.jsonl], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<id:string,conversation_id:string,speaker:string,text:string,meta:struct<case_id:string,spe...
+:  +- FileScan json [id#78,conversation_id#79,speaker#80,text#81,meta#82] Batched: false, DataFilters: [], Format: JSON, Location: InMemoryFileIndex(1 paths)[s3a://dsan6000-supreme-court-sv642/raw/supreme-corpus/utterances.jsonl], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<id:string,conversation_id:string,speaker:string,text:string,meta:struct<case_id:string,spe...
+:  +- FileScan json [id#78,conversation_id#79,speaker#80,text#81,meta#82] Batched: false, DataFilters: [], Format: JSON, Location: InMemoryFileIndex(1 paths)[s3a://dsan6000-supreme-court-sv642/raw/supreme-corpus/utterances.jsonl], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<id:string,conversation_id:string,speaker:string,text:string,meta:struct<case_id:string,spe...
+      +- SortMergeJoin [case_id#0], [case_id#277], LeftOuter
+         :- Sort [case_... MapPartitionsRDD[74] at count at DirectMethodHandleAccessor.java:103), which has no missing parents
+      +- SortMergeJoin [case_id#0], [case_id#277], LeftOuter
+         :- Sort [case_... MapPartitionsRDD[74] at count at DirectMethodHandleAccessor.java:103) (first 15 tasks are for partitions Vector(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14))
+== Rows: 62338 (same as label table); valid votes: 60194
+Valid votes from justices who never spoke in the case: 14747 (24.5%). The old speaker-first join would have dropped these.
+== Silent share of valid votes by term
+|term|votes|silent_share|
+|1955|814  |0.388       |
+|1956|967  |0.33        |
+|1957|1059 |0.343       |
+|1958|990  |0.275       |
+|1959|1017 |0.28        |
+|1960|1136 |0.205       |
+|1961|812  |0.216       |
+|1962|1021 |0.221       |
+|1963|1119 |0.307       |
+|1964|914  |0.29        |
+|1965|883  |0.29        |
+|1966|928  |0.302       |
+|1967|1046 |0.273       |
+|1968|881  |0.283       |
+|1969|836  |0.321       |
+|1970|1032 |0.374       |
+|1971|1164 |0.315       |
+|1972|1141 |0.292       |
+|1973|1281 |0.34        |
+|1974|1199 |0.219       |
+|1975|1168 |0.168       |
+|1976|1178 |0.444       |
+|1977|1092 |0.348       |
+|1978|1147 |0.193       |
+|1979|1132 |0.27        |
+|1980|1104 |0.208       |
+|1981|1128 |0.793       |
+|1982|1342 |0.23        |
+|1983|1328 |0.294       |
+|1984|975  |0.23        |
+|1985|1289 |0.285       |
+|1986|1295 |0.319       |
+|1987|1157 |0.223       |
+|1988|1192 |0.326       |
+|1989|1132 |0.293       |
+|1990|1003 |0.27        |
+|1991|954  |0.233       |
+|1992|953  |0.249       |
+|1993|726  |0.208       |
+|1994|713  |0.157       |
+|1995|672  |0.18        |
+|1996|728  |0.124       |
+|1997|836  |0.147       |
+|1998|700  |0.23        |
+|1999|656  |0.117       |
+|2000|689  |0.212       |
+|2001|678  |0.131       |
+|2002|671  |0.167       |
+|2003|661  |0.127       |
+|2004|664  |0.175       |
+|2005|652  |0.132       |
+|2006|632  |0.139       |
+|2007|597  |0.134       |
+|2008|702  |0.151       |
+|2009|683  |0.154       |
+|2010|655  |0.13        |
+|2011|605  |0.136       |
+|2012|651  |0.137       |
+|2013|589  |0.117       |
+|2014|477  |0.13        |
+|2015|521  |0.144       |
+|2016|505  |0.147       |
+|2017|544  |0.138       |
+|2018|613  |0.153       |
+|2019|492  |0.126       |
+|2020|485  |0.0         |
+|2021|538  |0.048       |
+|2022|503  |0.034       |
+|2023|547  |0.015       |
+== Most silent justices (valid votes, no utterances)
+|convokit_id            |votes|silent|silent_share|
+|j__clarence_thomas     |2379 |2105  |0.885       |
+|j__william_j_brennan_jr|4209 |1836  |0.436       |
+|j__harry_a_blackmun    |3054 |1544  |0.506       |
+|j__john_m_harlan2      |1746 |1484  |0.85        |
+|j__william_o_douglas   |2288 |1263  |0.552       |
+|j__lewis_f_powell_jr   |1983 |1227  |0.619       |
+|j__thurgood_marshall   |3013 |1016  |0.337       |
+|j__tom_c_clark         |1317 |773   |0.587       |
+only showing top 8 rows
+== Unknown-speaker utterances per case
+|cases|cases_with_unknown|unknown_utterances|max_share|
+|6959 |4060              |87702             |0.6803   |
+== Justice speaking rows with no SCDB vote row: 482
+|convokit_id            |count|
+|j__abe_fortas          |53   |
+|j__john_m_harlan       |48   |
+|j__john_g_roberts_jr   |41   |
+|j__antonin_scalia      |25   |
+|j__thurgood_marshall   |23   |
+|j__hugo_l_black        |22   |
+|j__charles_e_whittaker |22   |
+|j__william_j_brennan_jr|19   |
+|j__sandra_day_oconnor  |19   |
+|j__william_o_douglas   |17   |
+only showing top 10 rows
+Wrote s3a://dsan6000-supreme-court-sv642/processed/justice_case
+== vote_table finished with exit 0 in 115s

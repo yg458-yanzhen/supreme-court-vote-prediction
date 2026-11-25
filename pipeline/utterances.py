@@ -47,6 +47,7 @@ def main() -> None:
     paths = paths_from_args(args)
     spark = get_spark("scotus-utterances")
     table = clean_utterances(read_utterances(spark, paths)).cache()
+    # one file per term (see common.write_by_term), sorted so each session's turns are stored in order
     (table.repartition("term").sortWithinPartitions("conversation_id", "section", "turn")
      .write.mode("overwrite").partitionBy("term").parquet(paths.out("utterances")))
     print("\n== Utterances by release")

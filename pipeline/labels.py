@@ -20,7 +20,7 @@ from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
 from pipeline.common import (Paths, assert_unique, base_arg_parser, get_spark, paths_from_args,
-                             read_justice_map, read_scdb, read_utterances)
+                             read_justice_map, read_scdb, read_utterances, write_by_term, write_small)
 
 
 def _int(col: str):
@@ -140,8 +140,8 @@ def main() -> None:
     case_map = build_case_map(utterances, case_meta, scdb_cases).cache()
     labels = build_label_table(case_map, scdb_vote_labels(scdb_justice, read_justice_map(spark))).cache()
 
-    case_map.write.mode("overwrite").parquet(paths.out("case_map"))
-    labels.write.mode("overwrite").partitionBy("term").parquet(paths.out("vote_labels"))
+    write_small(case_map, paths.out("case_map"))
+    write_by_term(labels, paths.out("vote_labels"))
 
     print("\n== Case map: match method by release")
     case_map.groupBy("release").pivot("match_method").count().orderBy("release").show(truncate=False)

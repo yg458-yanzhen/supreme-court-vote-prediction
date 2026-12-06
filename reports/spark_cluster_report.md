@@ -9,7 +9,7 @@ format:
     columns: 1
 ---
 
-**Question and data.** Once a case's facts are known, how much does oral-argument behavior improve predictions of each justice's vote? We have 62,338 justice votes (1955–2023) and 1.78M transcribed turns (ConvoKit to 2019, Oyez for 2020–23), joined to the Supreme Court Database. The full corpus is 8.4 GB unzipped, and each Spark job reads 1.3–4 GB from S3.
+**Question and data.** Once a case's facts are known, how much does oral-argument behavior improve predictions of each justice's vote? We have 60,194 labeled justice votes (1955–2023) and 1.78M transcribed turns (ConvoKit to 2019, Oyez for 2020–23), joined to the Supreme Court Database. The full corpus is 8.4 GB unzipped, and each Spark job reads 1.3–4 GB from S3.
 
 **Cluster and storage.** We ran a **Spark 4.3 standalone cluster on EC2**: 1 master/driver plus **3 worker instances** (all t3.large), giving **6 executor cores and 19.9 GiB**, with one 5 GB executor per worker. The data lives in a private S3 bucket (`raw/` 956 MiB, `processed/`, `code/`, `logs/`), read through `s3a` with the lab's instance role, so no keys are stored anywhere. Every step runs through `spark-submit` with the same settings. The times below come from the Spark event logs, and there were **zero failed tasks**.
 
@@ -27,11 +27,11 @@ format:
 |----------------------------------------------|------|------|------|
 | Baseline: always predict petitioner | – | 61.9% | 0.500 |
 | Baseline: "votes against the side questioned more" | – | 59.2% | 0.627 |
-| **A**: case facts + justice history (earlier terms only) | 29 | 63.8% | 0.645 |
-| **B**: oral-argument behavior | 45 | 66.6% | 0.700 |
-| **C**: both | 66 | **68.1%** | **0.724** |
+| **Case model**: case facts + justice history (earlier terms only) | 29 | 63.8% | 0.645 |
+| **Argument model**: oral-argument behavior | 45 | 66.6% | 0.700 |
+| **Combined model**: both | 66 | **68.1%** | **0.724** |
 
-Adding argument behavior to case facts (**C − A**) gains **+4.3 accuracy points (95% CI +2.7 to +5.7)** and **+0.079 AUC (+0.061 to +0.097)**, bootstrapped by resampling whole cases. **It holds without the fields SCDB codes from the opinion** (issue area, law type): C 68.6% vs A 64.0%, a gain of +4.6 points (+3.1 to +6.1) and +0.079 AUC. Gradient-boosted trees did slightly worse than logistic regression on every set (C: 67.0% / 0.708).
+Adding argument behavior to the case model (**combined − case**) gains **+4.3 accuracy points (95% CI +2.7 to +5.7)** and **+0.079 AUC (+0.061 to +0.097)**, bootstrapped by resampling whole cases. **It holds without the fields SCDB codes from the opinion** (issue area, law type): combined 68.6% vs case 64.0%, a gain of +4.6 points (+3.1 to +6.1) and +0.079 AUC. Gradient-boosted trees did slightly worse than logistic regression on every set (combined: 67.0% / 0.708).
 
 - **The strongest signals are where talk goes.** Single-feature AUCs: the share of a justice's words aimed at the petitioner (0.341), cut-offs of each side's lawyer (0.362), and lawyer airtime (0.615). Justices spend 59% of their turns on the side they will vote against. Counting questions alone loses to "always petitioner".
 

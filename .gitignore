@@ -230,3 +230,13 @@ data/
 .aws/
 *.pem
 config.local.json
+
+# Quarto
+/.quarto/
+**/*.quarto_ipynb
+/site_libs/
+/docs/index-preview.html
+/docs/index.embed.ipynb
+/docs/index.out.ipynb
+/docs/index.qmd
+/docs/site_libs/manuscript-notebook/

@@ -1,0 +1,23 @@
+@import url("https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap");
+
+p {
+  font-size: 1.05rem;
+}
+
+figcaption,
+.quarto-float-caption {
+  font-size: 0.9rem;
+}
+
+table {
+  font-size: 0.92rem;
+}
+
+/* Keep the PDF and GitHub links readable on the dark title banner */
+.quarto-title-banner a,
+.quarto-title-banner a i,
+.quarto-title-banner .quarto-alternate-formats a,
+.quarto-title-banner .quarto-code-links a {
+  color: #ffffff !important;
+  text-decoration: underline;
+}

@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+    <meta charset="utf-8">
+    <meta name="generator" content="quarto-1.7.32">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+    <meta name="author" content="Sharanya Atluri">
+    <meta name="author" content="Yanzhen Gao">
+    <meta name="author" content="Ishika Gobin">
+    <meta name="author" content="Sebastian Villalobos">
+    <meta name="dcterms.date" content="2026-12-13">
+
+    <title>Predicting Supreme Court Votes From Oral Argument</title>
+    <style>
+      code{white-space: pre-wrap;}
+      span.smallcaps{font-variant: small-caps;}
+      div.columns{display: flex; gap: min(4vw, 1.5em);}
+      div.column{flex: auto; overflow-x: auto;}
+      div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+      ul.task-list{list-style: none;}
+      ul.task-list li input[type="checkbox"] {
+        width: 0.8em;
+        margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+        vertical-align: middle;
+      }
+      /* CSS for syntax highlighting */
+      html { -webkit-text-size-adjust: 100%; }
+      pre > code.sourceCode { white-space: pre; position: relative; }
+      pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+      pre > code.sourceCode > span:empty { height: 1.2em; }
+      .sourceCode { overflow: visible; }
+      code.sourceCode > span { color: inherit; text-decoration: inherit; }
+      div.sourceCode { margin: 1em 0; }
+      pre.sourceCode { margin: 0; }
+      @media screen {
+      div.sourceCode { overflow: auto; }
+      }
+      @media print {
+      pre > code.sourceCode { white-space: pre-wrap; }
+      pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+      }
+      pre.numberSource code
+        { counter-reset: source-line 0; }
+      pre.numberSource code > span
+        { position: relative; left: -4em; counter-increment: source-line; }
+      pre.numberSource code > span > a:first-child::before
+        { content: counter(source-line);
+          position: relative; left: -1em; text-align: right; vertical-align: baseline;
+          border: none; display: inline-block;
+          -webkit-touch-callout: none; -webkit-user-select: none;
+          -khtml-user-select: none; -moz-user-select: none;
+          -ms-user-select: none; user-select: none;
+          padding: 0 4px; width: 4em;
+        }
+      pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+      div.sourceCode
+        {   }
+      @media screen {
+      pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+      }
+      /* CSS for citations */
+      div.csl-bib-body { }
+      div.csl-entry {
+        clear: both;
+        margin-bottom: 0em;
+      }
+      .hanging-indent div.csl-entry {
+        margin-left:2em;
+        text-indent:-2em;
+      }
+      div.csl-left-margin {
+        min-width:2em;
+        float:left;
+      }
+      div.csl-right-inline {
+        margin-left:2em;
+        padding-left:1em;
+      }
+      div.csl-indent {
+        margin-left: 2em;
+      }    </style>
+
+    <style>
+      body.hypothesis-enabled #quarto-embed-header {
+        padding-right: 36px;
+      }
+
+      #quarto-embed-header {
+        height: 3em;
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: solid 1px;
+      }
+
+      #quarto-embed-header h6 {
+        font-size: 1.1em;
+        padding-top: 0.6em;
+        margin-left: 1em;
+        margin-right: 1em;
+        font-weight: 400;
+      }
+
+      #quarto-embed-header a.quarto-back-link,
+      #quarto-embed-header a.quarto-download-embed {
+        font-size: 0.8em;
+        margin-top: 1em;
+        margin-bottom: 1em;
+        margin-left: 1em;
+        margin-right: 1em;
+      }
+
+      .quarto-back-container {
+        padding-left: 0.5em;
+        display: flex;
+      }
+
+      .headroom {
+          will-change: transform;
+          transition: transform 200ms linear;
+      }
+
+      .headroom--pinned {
+          transform: translateY(0%);
+      }
+
+      .headroom--unpinned {
+          transform: translateY(-100%);
+      }      
+    </style>
+
+    <script>
+    window.document.addEventListener("DOMContentLoaded", function () {
+
+      var header = window.document.querySelector("#quarto-embed-header");
+      const titleBannerEl = window.document.querySelector("body > #title-block-header");
+      if (titleBannerEl) {
+        titleBannerEl.style.paddingTop = header.clientHeight + "px";
+      }
+      const contentEl = window.document.getElementById('quarto-content');
+      for (const child of contentEl.children) {
+        child.style.paddingTop = header.clientHeight + "px";
+        child.style.marginTop = "1em";
+      }
+
+      // Use the article root if the `back` call doesn't work. This isn't perfect
+      // but should typically work
+      window.quartoBackToArticle = () => {
+        var currentUrl = window.location.href;
+        window.history.back();
+        setTimeout(() => {
+            // if location was not changed in 100 ms, then there is no history back
+            if(currentUrl === window.location.href){              
+                // redirect to site root
+                window.location.href = "index.html";
+            }
+        }, 100);
+      }
+
+      const headroom = new window.Headroom(header, {
+        tolerance: 5,
+        onPin: function () {
+        },
+        onUnpin: function () {
+        },
+      });
+      headroom.init();
+    });
+    </script>
+
+    
+<script src="site_libs/manuscript-notebook/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-a06a84e49d4db67edf7d7a987b27958a.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+     <style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: white;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: white;
+background: #041e42;
+      }
+</style>  
+        <link rel="stylesheet" href="style.css">
+      <meta name="citation_title" content="Predicting Supreme Court Votes From Oral Argument">
+<meta name="citation_abstract" content="Once the facts of a case are known, how much does oral argument tell us about how each Supreme Court justice will vote? We join 1.78 million transcribed turns of oral argument (1955–2023) to the Supreme Court Database and build, in Apache Spark, a table with one row per justice per case: 60,194 labeled votes described by case facts, each justice&amp;amp;#039;s record in earlier terms, and what the justice did at argument. We train on the 1980–2009 terms and test once on 2010–2023. A logistic regression using only case facts and voting history predicts 63.8% of held-out votes (AUC 0.645), barely ahead of always predicting the petitioner (61.9%). Adding argument behavior raises accuracy to 68.1% and AUC to 0.724, a gain of 4.3 points (95% interval 2.7 to 5.7, resampling whole cases). The strongest signals are about where a justice directs attention: justices speak more to, and cut off more often, the side they go on to vote against. Counting questions alone is not enough to beat the petitioner baseline.
+">
+<meta name="citation_author" content="Sharanya Atluri">
+<meta name="citation_author" content="Yanzhen Gao">
+<meta name="citation_author" content="Ishika Gobin">
+<meta name="citation_author" content="Sebastian Villalobos">
+<meta name="citation_publication_date" content="2026-12-13">
+<meta name="citation_cover_date" content="2026-12-13">
+<meta name="citation_year" content="2026">
+<meta name="citation_online_date" content="2026-12-13">
+<meta name="citation_language" content="en">
+<meta name="citation_reference" content="citation_title=Inferring the winning party in the Supreme Court from the pattern of questioning at oral argument;,citation_author=Lee Epstein;,citation_author=William M. Landes;,citation_author=Richard A. Posner;,citation_publication_date=2010;,citation_cover_date=2010;,citation_year=2010;,citation_issue=2;,citation_doi=10.1086/651511;,citation_volume=39;,citation_journal_title=The Journal of Legal Studies;">
+<meta name="citation_reference" content="citation_title=Inquiring minds want to know: Do justices tip their hands with questions at oral argument in the U.S. Supreme Court?;,citation_author=Timothy R. Johnson;,citation_author=Ryan C. Black;,citation_author=Jerry Goldman;,citation_author=Sarah A. Treul;,citation_publication_date=2009;,citation_cover_date=2009;,citation_year=2009;,citation_volume=29;,citation_journal_title=Washington University Journal of Law &amp;amp;amp; Policy;">
+<meta name="citation_reference" content="citation_title=A general approach for predicting the behavior of the Supreme Court of the United States;,citation_author=Daniel Martin Katz;,citation_author=Michael J. Bommarito;,citation_author=Josh Blackman;,citation_publication_date=2017;,citation_cover_date=2017;,citation_year=2017;,citation_issue=4;,citation_doi=10.1371/journal.pone.0174698;,citation_volume=12;,citation_journal_title=PLOS ONE;">
+<meta name="citation_reference" content="citation_title=Fightin’ words: Lexical feature selection and evaluation for identifying the content of political conflict;,citation_author=Burt L. Monroe;,citation_author=Michael P. Colaresi;,citation_author=Kevin M. Quinn;,citation_publication_date=2008;,citation_cover_date=2008;,citation_year=2008;,citation_issue=4;,citation_doi=10.1093/pan/mpn018;,citation_volume=16;,citation_journal_title=Political Analysis;">
+<meta name="citation_reference" content="citation_title=Echoes of power: Language effects and power differences in social interaction;,citation_author=Cristian Danescu-Niculescu-Mizil;,citation_author=Lillian Lee;,citation_author=Bo Pang;,citation_author=Jon Kleinberg;,citation_publication_date=2012;,citation_cover_date=2012;,citation_year=2012;,citation_doi=10.1145/2187836.2187931;,citation_conference_title=Proceedings of the 21st international conference on world wide web;">
+<meta name="citation_reference" content="citation_title=ConvoKit: A toolkit for the analysis of conversations;,citation_author=Jonathan P. Chang;,citation_author=Caleb Chiam;,citation_author=Liye Fu;,citation_author=Andrew Wang;,citation_author=Justine Zhang;,citation_author=Cristian Danescu-Niculescu-Mizil;,citation_publication_date=2020;,citation_cover_date=2020;,citation_year=2020;,citation_doi=10.18653/v1/2020.sigdial-1.8;,citation_conference_title=Proceedings of the 21st annual meeting of the special interest group on discourse and dialogue;">
+<meta name="citation_reference" content="citation_title=Apache Spark: A unified engine for big data processing;,citation_author=Matei Zaharia;,citation_author=Reynold S. Xin;,citation_author=Patrick Wendell;,citation_author=Tathagata Das;,citation_author=Michael Armbrust;,citation_author=Ankur Dave;,citation_author=Xiangrui Meng;,citation_author=Josh Rosen;,citation_author=Shivaram Venkataraman;,citation_author=Michael J. Franklin;,citation_author=Ali Ghodsi;,citation_author=Joseph Gonzalez;,citation_author=Scott Shenker;,citation_author=Ion Stoica;,citation_publication_date=2016;,citation_cover_date=2016;,citation_year=2016;,citation_issue=11;,citation_doi=10.1145/2934664;,citation_volume=59;,citation_journal_title=Communications of the ACM;">
+<meta name="citation_reference" content="citation_title=MLlib: Machine learning in Apache Spark;,citation_author=Xiangrui Meng;,citation_author=Joseph Bradley;,citation_author=Burak Yavuz;,citation_author=Evan Sparks;,citation_author=Shivaram Venkataraman;,citation_author=Davies Liu;,citation_author=Jeremy Freeman;,citation_author=DB Tsai;,citation_author=Manish Amde;,citation_author=Sean Owen;,citation_author=Doris Xin;,citation_author=Reynold Xin;,citation_author=Michael J. Franklin;,citation_author=Reza Zadeh;,citation_author=Matei Zaharia;,citation_author=Ameet Talwalkar;,citation_publication_date=2016;,citation_cover_date=2016;,citation_year=2016;,citation_fulltext_html_url=https://jmlr.org/papers/v17/15-237.html;,citation_issue=34;,citation_volume=17;,citation_journal_title=Journal of Machine Learning Research;">
+<meta name="citation_reference" content="citation_title=Sentence-BERT: Sentence embeddings using Siamese BERT-networks;,citation_author=Nils Reimers;,citation_author=Iryna Gurevych;,citation_publication_date=2019;,citation_cover_date=2019;,citation_year=2019;,citation_doi=10.18653/v1/D19-1410;,citation_conference_title=Proceedings of the 2019 conference on empirical methods in natural language processing;">
+<meta name="citation_reference" content="citation_title=The Supreme Court Database, 2024 release 01;,citation_author=Harold J. Spaeth;,citation_author=Lee Epstein;,citation_author=others;,citation_publication_date=2024;,citation_cover_date=2024;,citation_year=2024;,citation_fulltext_html_url=https://scdb.la.psu.edu/data/2024-release-01/;">
+<meta name="citation_reference" content="citation_title=Supreme Court dataset extended;,citation_author=jeeyonkang;,citation_fulltext_html_url=https://github.com/jeeyonkang/Supreme-Court-Dataset-Extended;,citation_publisher=GitHub repository;">
+</head>
+
+  <body class="quarto-notebook quarto-light">
+    <div id="quarto-embed-header" class="headroom fixed-top bg-primary">
+      
+      <a onclick="window.quartoBackToArticle(); return false;" class="btn btn-primary quarto-back-link" href=""><i class="bi bi-caret-left"></i> Back to Article</a>
+      <h6><i class="bi bi-journal-code"></i> Article Notebook</h6>
+
+            <a href="./index.qmd" class="btn btn-primary quarto-download-embed" download="index.qmd">Download Source</a>
+          </div>
+
+     <header id="title-block-header" class="quarto-title-block default toc-left page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Predicting Supreme Court Votes From Oral Argument</h1>
+          </div>
+
+    
+    <div class="quarto-title-meta-container">
+      <div class="quarto-title-meta-column-start">
+            <div class="quarto-title-meta-author">
+          <div class="quarto-title-meta-heading">Authors</div>
+          <div class="quarto-title-meta-heading">Affiliation</div>
+          
+                <div class="quarto-title-meta-contents">
+            <p class="author">Sharanya Atluri </p>
+          </div>
+                <div class="quarto-title-meta-contents">
+                    <p class="affiliation">
+                        Georgetown University
+                      </p>
+                  </div>
+                      <div class="quarto-title-meta-contents">
+            <p class="author">Yanzhen Gao </p>
+          </div>
+                <div class="quarto-title-meta-contents">
+                    <p class="affiliation">
+                        Georgetown University
+                      </p>
+                  </div>
+                      <div class="quarto-title-meta-contents">
+            <p class="author">Ishika Gobin </p>
+          </div>
+                <div class="quarto-title-meta-contents">
+                    <p class="affiliation">
+                        Georgetown University
+                      </p>
+                  </div>
+                      <div class="quarto-title-meta-contents">
+            <p class="author">Sebastian Villalobos </p>
+          </div>
+                <div class="quarto-title-meta-contents">
+                    <p class="affiliation">
+                        Georgetown University
+                      </p>
+                  </div>
+                    </div>
+        
+        <div class="quarto-title-meta">
+
+                      
+                <div>
+            <div class="quarto-title-meta-heading">Published</div>
+            <div class="quarto-title-meta-contents">
+              <p class="date">December 13, 2026</p>
+            </div>
+          </div>
+          
+                
+              </div>
+      </div>
+      <div class="quarto-title-meta-column-end quarto-other-formats-target">
+      </div>
+    </div>
+
+    <div>
+      <div class="abstract">
+        <div class="block-title">Abstract</div>
+        <p>Once the facts of a case are known, how much does oral argument tell us about how each Supreme Court justice will vote? We join 1.78 million transcribed turns of oral argument (1955–2023) to the Supreme Court Database and build, in Apache Spark, a table with one row per justice per case: 60,194 labeled votes described by case facts, each justice’s record in earlier terms, and what the justice did at argument. We train on the 1980–2009 terms and test once on 2010–2023. A logistic regression using only case facts and voting history predicts 63.8% of held-out votes (AUC 0.645), barely ahead of always predicting the petitioner (61.9%). Adding argument behavior raises accuracy to 68.1% and AUC to 0.724, a gain of 4.3 points (95% interval 2.7 to 5.7, resampling whole cases). The strongest signals are about where a justice directs attention: justices speak more to, and cut off more often, the side they go on to vote against. Counting questions alone is not enough to beat the petitioner baseline.</p>
+      </div>
+    </div>
+
+
+    <div class="quarto-other-links-text-target">
+    </div>  </div>
+</header><div id="quarto-content" class="page-columns page-rows-contents page-layout-article toc-left">
+<div id="quarto-sidebar-toc-left" class="sidebar toc-left">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link active" data-scroll-target="#introduction"><span class="header-section-number">1</span> Introduction</a></li>
+  <li><a href="#data-and-methods" id="toc-data-and-methods" class="nav-link" data-scroll-target="#data-and-methods"><span class="header-section-number">2</span> Data and Methods</a>
+  <ul class="collapse">
+  <li><a href="#data-sources" id="toc-data-sources" class="nav-link" data-scroll-target="#data-sources"><span class="header-section-number">2.1</span> Data sources</a></li>
+  <li><a href="#unit-of-analysis-and-labels" id="toc-unit-of-analysis-and-labels" class="nav-link" data-scroll-target="#unit-of-analysis-and-labels"><span class="header-section-number">2.2</span> Unit of analysis and labels</a></li>
+  <li><a href="#data-problems-that-shaped-the-design" id="toc-data-problems-that-shaped-the-design" class="nav-link" data-scroll-target="#data-problems-that-shaped-the-design"><span class="header-section-number">2.3</span> Data problems that shaped the design</a></li>
+  <li><a href="#features" id="toc-features" class="nav-link" data-scroll-target="#features"><span class="header-section-number">2.4</span> Features</a></li>
+  <li><a href="#spark-pipeline" id="toc-spark-pipeline" class="nav-link" data-scroll-target="#spark-pipeline"><span class="header-section-number">2.5</span> Spark pipeline</a></li>
+  <li><a href="#models-and-evaluation" id="toc-models-and-evaluation" class="nav-link" data-scroll-target="#models-and-evaluation"><span class="header-section-number">2.6</span> Models and evaluation</a></li>
+  </ul></li>
+  <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results"><span class="header-section-number">3</span> Results</a>
+  <ul class="collapse">
+  <li><a href="#argument-behavior-improves-vote-prediction" id="toc-argument-behavior-improves-vote-prediction" class="nav-link" data-scroll-target="#argument-behavior-improves-vote-prediction"><span class="header-section-number">3.1</span> Argument behavior improves vote prediction</a></li>
+  <li><a href="#where-justices-direct-attention" id="toc-where-justices-direct-attention" class="nav-link" data-scroll-target="#where-justices-direct-attention"><span class="header-section-number">3.2</span> Where justices direct attention</a></li>
+  <li><a href="#why-counting-questions-is-not-enough" id="toc-why-counting-questions-is-not-enough" class="nav-link" data-scroll-target="#why-counting-questions-is-not-enough"><span class="header-section-number">3.3</span> Why counting questions is not enough</a></li>
+  <li><a href="#what-justices-say-to-each-side" id="toc-what-justices-say-to-each-side" class="nav-link" data-scroll-target="#what-justices-say-to-each-side"><span class="header-section-number">3.4</span> What justices say to each side</a></li>
+  <li><a href="#arguments-have-changed" id="toc-arguments-have-changed" class="nav-link" data-scroll-target="#arguments-have-changed"><span class="header-section-number">3.5</span> Arguments have changed</a></li>
+  <li><a href="#limitations" id="toc-limitations" class="nav-link" data-scroll-target="#limitations"><span class="header-section-number">3.6</span> Limitations</a></li>
+  </ul></li>
+  <li><a href="#future-work-next-steps" id="toc-future-work-next-steps" class="nav-link" data-scroll-target="#future-work-next-steps"><span class="header-section-number">4</span> Future Work / Next Steps</a></li>
+  <li><a href="#data-and-code-availability" id="toc-data-and-code-availability" class="nav-link" data-scroll-target="#data-and-code-availability"><span class="header-section-number">5</span> Data and Code Availability</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+</div>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+</div>
+<main class="content quarto-banner-title-block" id="quarto-document-content">      
+
+       <section id="introduction" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="introduction"><span class="header-section-number">1</span> Introduction</h2>
+<p>Oral argument is the one part of a Supreme Court case in which the justices reason in public before deciding. Lawyers and journalists routinely read those exchanges for hints of the outcome, and earlier research supports the habit: the side that receives more questions is more likely to lose <span class="citation" data-cites="johnson_inquiring_2009 epstein_inferring_2010">(<a href="#ref-johnson_inquiring_2009" role="doc-biblioref">Johnson et al. 2009</a>; <a href="#ref-epstein_inferring_2010" role="doc-biblioref">Epstein, Landes, and Posner 2010</a>)</span>. A separate line of work predicts votes without using argument at all, from case characteristics and the justices’ past behavior <span class="citation" data-cites="katz_general_2017">(<a href="#ref-katz_general_2017" role="doc-biblioref">Katz, Bommarito, and Blackman 2017</a>)</span>.</p>
+<p>This project connects the two. Our research question is:</p>
+<blockquote class="blockquote">
+<p><strong>Once case background is known, how much does oral argument behavior improve predictions of each justice’s vote?</strong></p>
+</blockquote>
+<p>The word <em>improve</em> matters. Argument behavior could look predictive simply because it reflects things already known about the case, such as a justice’s usual leanings or which lower court is under review. We therefore compare three models on the same held-out votes: one that sees only case facts and justice history, one that sees only argument behavior, and one that sees both. The answer to our question is the gap between the first and the third.</p>
+<p>We find that the gap is real, though moderate. Argument behavior adds 4.3 percentage points of accuracy and 0.079 of AUC on 14 terms the models never saw. On its own, it also predicts better than case background does.</p>
+</section>
+<section id="data-and-methods" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="data-and-methods"><span class="header-section-number">2</span> Data and Methods</h2>
+<section id="data-sources" class="level3" data-number="2.1">
+<h3 data-number="2.1" class="anchored" data-anchor-id="data-sources"><span class="header-section-number">2.1</span> Data sources</h3>
+<p>We combine three public sources, summarized in <a href="#tbl-sources" class="quarto-xref">Table&nbsp;1</a>.</p>
+<div id="tbl-sources" class="quarto-float quarto-figure quarto-figure-center anchored" data-tbl-colwidths="[34,36,30]">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-sources-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Data sources.
+</figcaption>
+<div aria-describedby="tbl-sources-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 34%">
+<col style="width: 36%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Source</th>
+<th style="text-align: left;">What it provides</th>
+<th style="text-align: left;">Coverage</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">ConvoKit Supreme Court corpus <span class="citation" data-cites="danescu_echoes_2012 chang_convokit_2020">(<a href="#ref-danescu_echoes_2012" role="doc-biblioref">Danescu-Niculescu-Mizil et al. 2012</a>; <a href="#ref-chang_convokit_2020" role="doc-biblioref">Chang et al. 2020</a>)</span></td>
+<td style="text-align: left;">Transcribed turns with speaker, side, and timestamps</td>
+<td style="text-align: left;">1955–2019: 1,700,789 turns, 6,733 cases</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Oyez extension <span class="citation" data-cites="kang_extended">(<a href="#ref-kang_extended" role="doc-biblioref">jeeyonkang, n.d.</a>)</span></td>
+<td style="text-align: left;">The same structure for recent terms</td>
+<td style="text-align: left;">2020–2023: 74,926 turns, 237 cases</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Supreme Court Database <span class="citation" data-cites="scdb_2024">(<a href="#ref-scdb_2024" role="doc-biblioref">Spaeth, Epstein, et al. 2024</a>)</span></td>
+<td style="text-align: left;">Case facts and every justice’s vote</td>
+<td style="text-align: left;">1946–2023: 10,783 dockets, 96,577 votes</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>The full corpus is 8.4 GB unzipped. We matched 6,959 of the 6,970 argued cases (99.84%) to the Supreme Court Database (SCDB): 6,721 through identifiers in the case metadata and 238 by exact term and docket number.</p>
+<p><a href="#fig-terms" class="quarto-xref">Figure&nbsp;1</a> shows the result. The Court hears roughly half as many cases per term as it did in the 1980s, and about 60% of votes go to the petitioner, the party that asked the Court to take the case. Any useful model has to beat that base rate.</p>
+<div id="fig-terms" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two stacked charts. Cases per term fall from about 140 in the 1980s to about 60 in recent years. The petitioner's vote share varies between 50 and 72 percent around an average of 60.1 percent.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-terms-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/cases-and-votes-by-term.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: Argued cases per term (top) and share of justice votes for the petitioner (bottom), 1955–2023."><img src="images/cases-and-votes-by-term.png" class="img-fluid figure-img" style="width:75.0%" alt="Two stacked charts. Cases per term fall from about 140 in the 1980s to about 60 in recent years. The petitioner's vote share varies between 50 and 72 percent around an average of 60.1 percent."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-terms-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Argued cases per term (top) and share of justice votes for the petitioner (bottom), 1955–2023.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="unit-of-analysis-and-labels" class="level3" data-number="2.2">
+<h3 data-number="2.2" class="anchored" data-anchor-id="unit-of-analysis-and-labels"><span class="header-section-number">2.2</span> Unit of analysis and labels</h3>
+<p>Each row is <strong>one justice’s vote in one case</strong>. The label is 1 if the justice voted for the petitioner and 0 if for the respondent, derived from SCDB’s winning party and whether the justice was in the majority. These labels agree with ConvoKit’s own on all 58,112 votes that can be compared. We did not use the extension’s vote labels, because a bug in its scraper marks every vote as unavailable when the respondent wins.</p>
+<p>The table starts from the votes and attaches argument features afterward. A justice who said nothing therefore stays in the data, with zero counts and a “silent” flag. The final modeling table has 62,338 rows and 88 columns, with 60,194 usable labels.</p>
+</section>
+<section id="data-problems-that-shaped-the-design" class="level3" data-number="2.3">
+<h3 data-number="2.3" class="anchored" data-anchor-id="data-problems-that-shaped-the-design"><span class="header-section-number">2.3</span> Data problems that shaped the design</h3>
+<ul>
+<li><strong>Unknown sides in early terms.</strong> In the 1950s and 1960s, 44–57% of lawyer turns have no recorded side, so we cannot tell whom a justice was questioning. From the 1980s on the share is about 1–2%. We therefore model from <strong>1980 onward</strong> (34,237 votes).</li>
+<li><strong>Future justices tagged as justices.</strong> John Roberts argued 39 cases as a lawyer before joining the Court, and those turns carry his justice ID. Starting from recorded votes keeps them out of his features.</li>
+<li><strong>Procedural lines.</strong> “We’ll hear argument next” and “the case is submitted” fall within the petitioner’s time and would look like attention to the petitioner. We remove them.</li>
+<li><strong>Uncredited speech.</strong> 88,103 turns (about 5%) have no identified speaker, mostly in older terms. Some apparent silence is really unattributed speech.</li>
+</ul>
+</section>
+<section id="features" class="level3" data-number="2.4">
+<h3 data-number="2.4" class="anchored" data-anchor-id="features"><span class="header-section-number">2.4</span> Features</h3>
+<p>We group features by when and how they become known (<a href="#tbl-features" class="quarto-xref">Table&nbsp;2</a>).</p>
+<div id="tbl-features" class="quarto-float quarto-figure quarto-figure-center anchored" data-tbl-colwidths="[24,76]">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-features-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: Feature groups. Context features are included in every model.
+</figcaption>
+<div aria-describedby="tbl-features-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 76%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Group</th>
+<th style="text-align: left;">Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Case facts</td>
+<td style="text-align: left;">Lower-court direction, how the case reached the Court, whether the United States is a party, issue area</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Justice history</td>
+<td style="text-align: left;">Past share of liberal votes and of votes for petitioners, and how the justice’s ideology lines up with the lower-court ruling</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Argument behavior</td>
+<td style="text-align: left;">Share of words aimed at each side, questions, interruptions, delay before the first question, lawyer airtime, and the rest of the bench’s behavior</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Context</td>
+<td style="text-align: left;">Remote or turn-taking format, transcript quality</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>A justice’s turn is assigned to a side according to which lawyer is at the podium. An <strong>interruption</strong> is a change of speaker where the previous turn ends in the transcript’s cut-off mark (<code>--</code>), excluding very short replies, resumed sentences, and turns that hand the floor back. <strong>Questions</strong> are counted as question marks, which is a proxy.</p>
+<p>Two safeguards prevent information from leaking backward in time. Justice history uses <strong>earlier terms only</strong>, and the build fails if any SCDB field known only after the decision, such as the vote split or the opinion author, appears in the table.</p>
+</section>
+<section id="spark-pipeline" class="level3" data-number="2.5">
+<h3 data-number="2.5" class="anchored" data-anchor-id="spark-pipeline"><span class="header-section-number">2.5</span> Spark pipeline</h3>
+<p>The pipeline is five Apache Spark jobs <span class="citation" data-cites="zaharia_apache_2016">(<a href="#ref-zaharia_apache_2016" role="doc-biblioref">Zaharia et al. 2016</a>)</span> that read raw files from a private S3 bucket and write Parquet tables partitioned by term. We ran them on a Spark 4.3 standalone cluster on EC2: one master and three workers, all t3.large, giving 6 executor cores and 19.9 GiB of worker memory (<a href="#fig-master" class="quarto-xref">Figure&nbsp;2</a>). <a href="#tbl-jobs" class="quarto-xref">Table&nbsp;3</a> lists the jobs. The final run took about 11 minutes with no failed tasks.</p>
+<div id="tbl-jobs" class="quarto-float quarto-figure quarto-figure-center anchored" data-tbl-colwidths="[18,38,10,11,11,12]">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-jobs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: Spark jobs on the cluster, from the Spark event logs.
+</figcaption>
+<div aria-describedby="tbl-jobs-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 18%">
+<col style="width: 38%">
+<col style="width: 10%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Job</th>
+<th style="text-align: left;">Purpose</th>
+<th style="text-align: right;">Time</th>
+<th style="text-align: right;">Tasks</th>
+<th style="text-align: right;">Read</th>
+<th style="text-align: right;">Shuffle</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Check raw</td>
+<td style="text-align: left;">Verify file sizes, row counts, and encodings (20/20 passed)</td>
+<td style="text-align: right;">70 s</td>
+<td style="text-align: right;">75</td>
+<td style="text-align: right;">2.0 GB</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Labels</td>
+<td style="text-align: left;">Match cases to SCDB and derive votes</td>
+<td style="text-align: right;">132 s</td>
+<td style="text-align: right;">435</td>
+<td style="text-align: right;">4.0 GB</td>
+<td style="text-align: right;">7 MB</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Vote table</td>
+<td style="text-align: left;">One row per justice per case</td>
+<td style="text-align: right;">107 s</td>
+<td style="text-align: right;">370</td>
+<td style="text-align: right;">3.9 GB</td>
+<td style="text-align: right;">12 MB</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Utterances</td>
+<td style="text-align: left;">Clean and order 1.78M turns</td>
+<td style="text-align: right;">124 s</td>
+<td style="text-align: right;">69</td>
+<td style="text-align: right;">2.0 GB</td>
+<td style="text-align: right;">365 MB</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Modeling table</td>
+<td style="text-align: left;">Build and join all features</td>
+<td style="text-align: right;">247 s</td>
+<td style="text-align: right;">2,339</td>
+<td style="text-align: right;">1.3 GB</td>
+<td style="text-align: right;">760 MB</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div id="fig-master" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Screenshot of the Spark master web page listing three live workers with two cores each and one running application.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-master-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/spark-master-ui.jpg" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure&nbsp;2: Spark master page during the labels job, with three workers alive and all six cores in use."><img src="images/spark-master-ui.jpg" class="img-fluid figure-img" style="width:70.0%" alt="Screenshot of the Spark master web page listing three live workers with two cores each and one running application."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-master-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Spark master page during the labels job, with three workers alive and all six cores in use.
+</figcaption>
+</figure>
+</div>
+<p><strong>The small-files problem.</strong> Our first attempt taught us the most about running Spark on S3. The vote table job finished computing in about 6 minutes, then spent roughly 28 more committing output before we stopped it. Each of Spark’s 200 shuffle partitions was writing its own file into each of 69 term folders, or about 13,500 tiny files, and S3 implements each rename as a copy. Repartitioning by term before writing, so that each term gets one file, and lowering the shuffle partitions to 24 fixed it (<a href="#tbl-smallfiles" class="quarto-xref">Table&nbsp;4</a>).</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>(df.repartition(<span class="st">"term"</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>   .write.mode(<span class="st">"overwrite"</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>   .partitionBy(<span class="st">"term"</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>   .parquet(path))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div id="tbl-smallfiles" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-smallfiles-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;4: Effect of writing one file per term.
+</figcaption>
+<div aria-describedby="tbl-smallfiles-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">Before</th>
+<th style="text-align: right;">After</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Labels job</td>
+<td style="text-align: right;">388 s</td>
+<td style="text-align: right;">132 s</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Vote table job</td>
+<td style="text-align: right;">over 2,055 s (stopped)</td>
+<td style="text-align: right;">107 s</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Files in the vote table</td>
+<td style="text-align: right;">about 13,500</td>
+<td style="text-align: right;">69</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>The cluster’s output matches a run of the same code on a laptop: the same table dimensions, the same number of valid votes, and the same single-feature AUCs.</p>
+</section>
+<section id="models-and-evaluation" class="level3" data-number="2.6">
+<h3 data-number="2.6" class="anchored" data-anchor-id="models-and-evaluation"><span class="header-section-number">2.6</span> Models and evaluation</h3>
+<p>We train logistic regression and gradient-boosted trees with Spark MLlib <span class="citation" data-cites="meng_mllib_2016">(<a href="#ref-meng_mllib_2016" role="doc-biblioref">Meng et al. 2016</a>)</span> on three feature sets:</p>
+<ul>
+<li><strong>Case model:</strong> case facts and justice history (29 features)</li>
+<li><strong>Argument model:</strong> oral argument behavior (45 features)</li>
+<li><strong>Combined model:</strong> both (66 features; the 8 context features are shared)</li>
+</ul>
+<p>The split is <strong>chronological</strong>. We choose settings by fitting on 1980–1999 and validating on 2000–2009, refit on 1980–2009, and test once on <strong>2010–2023</strong> (7,725 votes in 879 cases). Category encoding, imputation, and scaling are fit inside the MLlib pipeline on training years only. No case appears in both training and test data.</p>
+<p>We report accuracy and AUC, the probability that the model ranks a randomly chosen petitioner vote above a randomly chosen respondent vote (0.5 is a coin flip). Votes within a case are not independent, so our confidence intervals come from 1,000 bootstrap draws that resample <strong>whole cases</strong>.</p>
+<p>The training job has so far run in local Spark, on the same feature table the cluster built.</p>
+</section>
+</section>
+<section id="results" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="results"><span class="header-section-number">3</span> Results</h2>
+<section id="argument-behavior-improves-vote-prediction" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="argument-behavior-improves-vote-prediction"><span class="header-section-number">3.1</span> Argument behavior improves vote prediction</h3>
+<p><a href="#tbl-results" class="quarto-xref">Table&nbsp;5</a> gives the main result. Case background alone beats the petitioner baseline by about 2 points. Argument behavior alone does better than that, and the two together do best.</p>
+<div id="tbl-results" class="quarto-float quarto-figure quarto-figure-center anchored" data-tbl-colwidths="[58,14,14,14]">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-results-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;5: Test results on 2010–2023 (7,725 votes, 879 cases). The three models are logistic regressions.
+</figcaption>
+<div aria-describedby="tbl-results-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 57%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Model</th>
+<th style="text-align: right;">Features</th>
+<th style="text-align: right;">Accuracy</th>
+<th style="text-align: right;">AUC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Baseline: always predict the petitioner</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">61.9%</td>
+<td style="text-align: right;">0.500</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Baseline: vote against the side questioned more</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">59.2%</td>
+<td style="text-align: right;">0.627</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Case model</td>
+<td style="text-align: right;">29</td>
+<td style="text-align: right;">63.8%</td>
+<td style="text-align: right;">0.645</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Argument model</td>
+<td style="text-align: right;">45</td>
+<td style="text-align: right;">66.6%</td>
+<td style="text-align: right;">0.700</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><strong>Combined model</strong></td>
+<td style="text-align: right;">66</td>
+<td style="text-align: right;"><strong>68.1%</strong></td>
+<td style="text-align: right;"><strong>0.724</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><a href="#tbl-gain" class="quarto-xref">Table&nbsp;6</a> measures the improvement from adding argument behavior to the case model. Both intervals exclude zero.</p>
+<div id="tbl-gain" class="quarto-float quarto-figure quarto-figure-center anchored" data-tbl-colwidths="[42,28,30]">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-gain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6: Gain from adding argument behavior, with 95% intervals bootstrapped by case.
+</figcaption>
+<div aria-describedby="tbl-gain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 42%">
+<col style="width: 28%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Comparison</th>
+<th style="text-align: left;">Accuracy gain (points)</th>
+<th style="text-align: left;">AUC gain</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Combined vs.&nbsp;case model</td>
+<td style="text-align: left;">+4.3 (2.7 to 5.7)</td>
+<td style="text-align: left;">+0.079 (0.061 to 0.097)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Same, without opinion-coded fields</td>
+<td style="text-align: left;">+4.6 (3.1 to 6.1)</td>
+<td style="text-align: left;">+0.079</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>The second row is a robustness check. SCDB codes a case’s issue area and law type from the written opinion, so strictly speaking they are recorded after the decision. Removing them leaves the conclusion unchanged: accuracy is 64.0% for the case model and 68.6% for the combined model.</p>
+<p>Gradient-boosted trees did slightly worse than logistic regression on every feature set (67.0% and 0.708 for the combined model), so we report the simpler model.</p>
+</section>
+<section id="where-justices-direct-attention" class="level3" data-number="3.2">
+<h3 data-number="3.2" class="anchored" data-anchor-id="where-justices-direct-attention"><span class="header-section-number">3.2</span> Where justices direct attention</h3>
+<p>The most informative features describe <em>which side</em> got the hard time, as <a href="#tbl-auc" class="quarto-xref">Table&nbsp;7</a> shows. A value below 0.5 means that higher values go with votes <em>against</em> the petitioner, so distance from 0.5 in either direction is signal.</p>
+<div id="tbl-auc" class="quarto-float quarto-figure quarto-figure-center anchored" data-tbl-colwidths="[84,16]">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-auc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;7: How well single features separate votes, 1980–2023.
+</figcaption>
+<div aria-describedby="tbl-auc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 84%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Feature</th>
+<th style="text-align: right;">AUC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Share of the justice’s words aimed at the petitioner</td>
+<td style="text-align: right;">0.341</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Interruptions of the petitioner’s lawyer minus the respondent’s</td>
+<td style="text-align: right;">0.362</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Questions to the petitioner minus questions to the respondent</td>
+<td style="text-align: right;">0.377</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Petitioner’s lawyer airtime minus the respondent’s</td>
+<td style="text-align: right;">0.615</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Delay before first speaking to the petitioner minus the respondent</td>
+<td style="text-align: right;">0.574</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><em>For comparison:</em> justice’s ideology relative to the lower-court ruling</td>
+<td style="text-align: right;">0.647</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p><a href="#fig-metrics" class="quarto-xref">Figure&nbsp;3</a> shows the shape of these relationships. A justice who spends about 15% of their words on the petitioner’s lawyer votes for the petitioner about 81% of the time. At about 80% of their words, that falls to about 40%. Measures of volume or style that do not refer to a side, such as how much a justice talks overall or how long their turns are, carry almost no signal on their own.</p>
+<div id="fig-metrics" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Nine small line charts. Votes for the petitioner fall steeply as questions, words, and interruptions aimed at the petitioner rise, climb with the petitioner's lawyer airtime, and are nearly flat for volume and style measures.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-metrics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/argument-metrics-vs-vote.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figure&nbsp;3: Share of votes for the petitioner across nine argument metrics, 1980–2023. The dashed line is the overall share. The AUCs shown come from our exploratory analysis and differ slightly from Table&nbsp;7, which uses the final Spark features with procedural lines removed."><img src="images/argument-metrics-vs-vote.png" class="img-fluid figure-img" alt="Nine small line charts. Votes for the petitioner fall steeply as questions, words, and interruptions aimed at the petitioner rise, climb with the petitioner's lawyer airtime, and are nearly flat for volume and style measures."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-metrics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Share of votes for the petitioner across nine argument metrics, 1980–2023. The dashed line is the overall share. The AUCs shown come from our exploratory analysis and differ slightly from <a href="#tbl-auc" class="quarto-xref">Table&nbsp;7</a>, which uses the final Spark features with procedural lines removed.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="why-counting-questions-is-not-enough" class="level3" data-number="3.3">
+<h3 data-number="3.3" class="anchored" data-anchor-id="why-counting-questions-is-not-enough"><span class="header-section-number">3.3</span> Why counting questions is not enough</h3>
+<p>The familiar rule that justices vote against the side they question more does describe the data (<a href="#fig-questions" class="quarto-xref">Figure&nbsp;4</a>). Justices who asked the petitioner at least 10 more questions than the respondent voted for the petitioner 37% of the time, compared with 82% at the other extreme.</p>
+<p>As a <em>prediction rule</em>, however, it fails: its 59.2% test accuracy is lower than always choosing the petitioner. Because petitioners win most votes, a small imbalance in questions is not enough to make a respondent vote more likely than not. The curve crosses 50% only when the petitioner receives several more questions. The signal has to be weighed against the base rate, which is what the fitted models do.</p>
+<div id="fig-questions" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Line chart falling from 82 percent of votes for the petitioner when the respondent gets ten or more extra questions to 37 percent when the petitioner does.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-questions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/question-side-vote-curve.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figure&nbsp;4: Votes for the petitioner by the difference in questions asked to each side, 1980–2023. Bars are 95% intervals bootstrapped by case."><img src="images/question-side-vote-curve.png" class="img-fluid figure-img" style="width:85.0%" alt="Line chart falling from 82 percent of votes for the petitioner when the respondent gets ten or more extra questions to 37 percent when the petitioner does."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-questions-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Votes for the petitioner by the difference in questions asked to each side, 1980–2023. Bars are 95% intervals bootstrapped by case.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="what-justices-say-to-each-side" class="level3" data-number="3.4">
+<h3 data-number="3.4" class="anchored" data-anchor-id="what-justices-say-to-each-side"><span class="header-section-number">3.4</span> What justices say to each side</h3>
+<p>Justices direct 59% of their turns at the side they will vote against. The wording differs too. <a href="#fig-words" class="quarto-xref">Figure&nbsp;5</a> compares vocabulary using the log-odds method of <span class="citation" data-cites="monroe_fightin_2008">Monroe, Colaresi, and Quinn (<a href="#ref-monroe_fightin_2008" role="doc-biblioref">2008</a>)</span>. Toward the side they oppose, justices use words of challenge (“but”, “that’s”, “don’t”, “why”). Toward the side they favor, they use words for working out a rule (“would”, “suppose”, “could”, “clarify”, “test”). Some words reflect case topics instead of tone, such as “penalty” and “rent”.</p>
+<div id="fig-words" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two bar charts of words ranked by z-score. Left: people, but, congress, that's, who, says. Right: mr, would, suppose, justice, position, hear.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-words-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/words-by-side.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Figure&nbsp;5: Words most associated with turns aimed at the side a justice votes against (left) and for (right), 1980–2023."><img src="images/words-by-side.png" class="img-fluid figure-img" alt="Two bar charts of words ranked by z-score. Left: people, but, congress, that's, who, says. Right: mr, would, suppose, justice, position, hear."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-words-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Words most associated with turns aimed at the side a justice votes against (left) and for (right), 1980–2023.
+</figcaption>
+</figure>
+</div>
+<p>We also tested whether the <em>meaning</em> of a turn adds information, using sentence embeddings <span class="citation" data-cites="reimers_sentence_2019">(<a href="#ref-reimers_sentence_2019" role="doc-biblioref">Reimers and Gurevych 2019</a>)</span>. A classifier trained on 1980–2009 turns to recognize an “opposed” tone was barely better than chance on a single later turn (AUC 0.525). Averaged over everything a justice said to each side, the tone difference reached an AUC of 0.431 on 5,289 votes from 2010–2023. That is weaker than the counts but only loosely correlated with them (Spearman 0.19), so it may add something new. It is not yet part of the models above.</p>
+</section>
+<section id="arguments-have-changed" class="level3" data-number="3.5">
+<h3 data-number="3.5" class="anchored" data-anchor-id="arguments-have-changed"><span class="header-section-number">3.5</span> Arguments have changed</h3>
+<p>Justices talk far more than they used to (<a href="#fig-eras" class="quarto-xref">Figure&nbsp;6</a>). The median justice spoke 107 words per case in 1955–1979 and 573 in 2020–2023, while the share of votes by a silent justice fell from 29% to 2.5%. Our test period therefore differs from our training period, and the models still gain from argument features despite that shift.</p>
+<div id="fig-eras" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Grouped bars by era. Silent share falls from 29.1 to 2.5 percent, median words rise from 107 to 573, and median question marks rise from 3 to 11.">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-eras-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/justice-talk-by-era.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="Figure&nbsp;6: Justice participation by era, relative to 1955–1979. Labels give the actual values."><img src="images/justice-talk-by-era.png" class="img-fluid figure-img" style="width:85.0%" alt="Grouped bars by era. Silent share falls from 29.1 to 2.5 percent, median words rise from 107 to 573, and median question marks rise from 3 to 11."></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-eras-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6: Justice participation by era, relative to 1955–1979. Labels give the actual values.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="limitations" class="level3" data-number="3.6">
+<h3 data-number="3.6" class="anchored" data-anchor-id="limitations"><span class="header-section-number">3.6</span> Limitations</h3>
+<ul>
+<li><strong>Prediction, not causation.</strong> Our results show that argument behavior reveals information about votes. They do not show that argument changes votes.</li>
+<li><strong>Exploration covered the test years.</strong> The models were never fit or tuned on 2010–2023, but the exploratory analysis that suggested our features looked at votes from 1980–2023. The test is therefore not entirely blind.</li>
+<li><strong>Proxies.</strong> Question marks stand in for questions, and transcript dashes stand in for interruptions. Both depend on transcription style.</li>
+<li><strong>A change of source in 2020.</strong> The 2020–2023 transcripts come from a different source, at the same time as the Court changed its argument format. We cannot fully separate the two.</li>
+</ul>
+</section>
+</section>
+<section id="future-work-next-steps" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="future-work-next-steps"><span class="header-section-number">4</span> Future Work / Next Steps</h2>
+<ol type="1">
+<li><strong>Train on the cluster.</strong> Move the model training job, the one step still run in local Spark, onto the same cluster as the rest of the pipeline.</li>
+<li><strong>Find where the gain comes from.</strong> Use the saved test predictions to split the improvement by close (5–4) cases, by justice, and for the 2020–2021 telephone arguments.</li>
+<li><strong>Add tone to the models.</strong> Include the embedding-based tone score as a feature and measure whether it improves on the counts.</li>
+<li><strong>Recover earlier terms.</strong> Infer unknown lawyer sides from speaking order (petitioner, respondent, rebuttal), which could bring 1955–1979 back into the analysis.</li>
+</ol>
+</section>
+<section id="data-and-code-availability" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="data-and-code-availability"><span class="header-section-number">5</span> Data and Code Availability</h2>
+<p>All code is available at the project’s <a href="https://github.com/yg458-yanzhen/supreme-court-vote-prediction">GitHub repository</a>. The Spark jobs are in <code>pipeline/</code>, the exploratory notebooks in <code>notebooks/</code>, and the cluster logs and screenshots in <code>reports/cluster/</code>. <code>DATA_SETUP.md</code> explains how to rebuild everything from the raw files.</p>
+<p>The raw data are public:</p>
+<ul>
+<li><a href="https://convokit.cornell.edu/documentation/supreme.html">ConvoKit Supreme Court corpus</a></li>
+<li><a href="https://github.com/jeeyonkang/Supreme-Court-Dataset-Extended">Supreme Court Dataset Extended</a> (2020–2023 terms)</li>
+<li><a href="https://scdb.la.psu.edu/data/2024-release-01/">Supreme Court Database, 2024 Release 01</a></li>
+</ul>
+<p>Our processed tables are in a private S3 bucket and can be regenerated with the pipeline.</p>
+</section>
+<section id="references" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="references">References</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
+<div id="ref-chang_convokit_2020" class="csl-entry" role="listitem">
+Chang, Jonathan P., Caleb Chiam, Liye Fu, Andrew Wang, Justine Zhang, and Cristian Danescu-Niculescu-Mizil. 2020. <span>“<span>ConvoKit</span>: A Toolkit for the Analysis of Conversations.”</span> In <em>Proceedings of the 21st Annual Meeting of the Special Interest Group on Discourse and Dialogue</em>, 57–60. <a href="https://doi.org/10.18653/v1/2020.sigdial-1.8">https://doi.org/10.18653/v1/2020.sigdial-1.8</a>.
+</div>
+<div id="ref-danescu_echoes_2012" class="csl-entry" role="listitem">
+Danescu-Niculescu-Mizil, Cristian, Lillian Lee, Bo Pang, and Jon Kleinberg. 2012. <span>“Echoes of Power: Language Effects and Power Differences in Social Interaction.”</span> In <em>Proceedings of the 21st International Conference on World Wide Web</em>, 699–708. <a href="https://doi.org/10.1145/2187836.2187931">https://doi.org/10.1145/2187836.2187931</a>.
+</div>
+<div id="ref-epstein_inferring_2010" class="csl-entry" role="listitem">
+Epstein, Lee, William M. Landes, and Richard A. Posner. 2010. <span>“Inferring the Winning Party in the <span>Supreme Court</span> from the Pattern of Questioning at Oral Argument.”</span> <em>The Journal of Legal Studies</em> 39 (2): 433–67. <a href="https://doi.org/10.1086/651511">https://doi.org/10.1086/651511</a>.
+</div>
+<div id="ref-kang_extended" class="csl-entry" role="listitem">
+jeeyonkang. n.d. <span>“<span>Supreme Court</span> Dataset Extended.”</span> GitHub repository. <a href="https://github.com/jeeyonkang/Supreme-Court-Dataset-Extended">https://github.com/jeeyonkang/Supreme-Court-Dataset-Extended</a>.
+</div>
+<div id="ref-johnson_inquiring_2009" class="csl-entry" role="listitem">
+Johnson, Timothy R., Ryan C. Black, Jerry Goldman, and Sarah A. Treul. 2009. <span>“Inquiring Minds Want to Know: Do Justices Tip Their Hands with Questions at Oral Argument in the <span>U.S. Supreme Court</span>?”</span> <em>Washington University Journal of Law &amp; Policy</em> 29: 241–61.
+</div>
+<div id="ref-katz_general_2017" class="csl-entry" role="listitem">
+Katz, Daniel Martin, Michael J. Bommarito, and Josh Blackman. 2017. <span>“A General Approach for Predicting the Behavior of the <span class="nocase">Supreme Court of the United States</span>.”</span> <em>PLOS ONE</em> 12 (4): e0174698. <a href="https://doi.org/10.1371/journal.pone.0174698">https://doi.org/10.1371/journal.pone.0174698</a>.
+</div>
+<div id="ref-meng_mllib_2016" class="csl-entry" role="listitem">
+Meng, Xiangrui, Joseph Bradley, Burak Yavuz, Evan Sparks, Shivaram Venkataraman, Davies Liu, Jeremy Freeman, et al. 2016. <span>“<span>MLlib</span>: Machine Learning in <span>Apache Spark</span>.”</span> <em>Journal of Machine Learning Research</em> 17 (34): 1–7. <a href="https://jmlr.org/papers/v17/15-237.html">https://jmlr.org/papers/v17/15-237.html</a>.
+</div>
+<div id="ref-monroe_fightin_2008" class="csl-entry" role="listitem">
+Monroe, Burt L., Michael P. Colaresi, and Kevin M. Quinn. 2008. <span>“Fightin’ Words: Lexical Feature Selection and Evaluation for Identifying the Content of Political Conflict.”</span> <em>Political Analysis</em> 16 (4): 372–403. <a href="https://doi.org/10.1093/pan/mpn018">https://doi.org/10.1093/pan/mpn018</a>.
+</div>
+<div id="ref-reimers_sentence_2019" class="csl-entry" role="listitem">
+Reimers, Nils, and Iryna Gurevych. 2019. <span>“<span>Sentence-BERT</span>: Sentence Embeddings Using <span>Siamese</span> <span>BERT</span>-Networks.”</span> In <em>Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing</em>. <a href="https://doi.org/10.18653/v1/D19-1410">https://doi.org/10.18653/v1/D19-1410</a>.
+</div>
+<div id="ref-scdb_2024" class="csl-entry" role="listitem">
+Spaeth, Harold J., Lee Epstein, et al. 2024. <span>“The <span>Supreme Court Database</span>, 2024 Release 01.”</span> <a href="https://scdb.la.psu.edu/data/2024-release-01/">https://scdb.la.psu.edu/data/2024-release-01/</a>.
+</div>
+<div id="ref-zaharia_apache_2016" class="csl-entry" role="listitem">
+Zaharia, Matei, Reynold S. Xin, Patrick Wendell, Tathagata Das, Michael Armbrust, Ankur Dave, Xiangrui Meng, et al. 2016. <span>“<span>Apache Spark</span>: A Unified Engine for Big Data Processing.”</span> <em>Communications of the ACM</em> 59 (11): 56–65. <a href="https://doi.org/10.1145/2934664">https://doi.org/10.1145/2934664</a>.
+</div>
+</div>
+</section>
+     </main>
+<!-- /main column -->  <script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>  </div> <!-- /content -->  <script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script> 
+  
+</body></html>

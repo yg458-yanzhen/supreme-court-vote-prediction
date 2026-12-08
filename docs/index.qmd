@@ -1,0 +1,234 @@
+---
+title: "Predicting Supreme Court Votes From Oral Argument"
+author:
+  - name: Sharanya Atluri
+    affiliation: Georgetown University
+  - name: Yanzhen Gao
+    affiliation: Georgetown University
+  - name: Ishika Gobin
+    affiliation: Georgetown University
+  - name: Sebastian Villalobos
+    affiliation: Georgetown University
+abstract: |
+  Once the facts of a case are known, how much does oral argument tell us about how each Supreme Court justice will vote? We join 1.78 million transcribed turns of oral argument (1955–2023) to the Supreme Court Database and build, in Apache Spark, a table with one row per justice per case: 60,194 labeled votes described by case facts, each justice's record in earlier terms, and what the justice did at argument. We train on the 1980–2009 terms and test once on 2010–2023. A logistic regression using only case facts and voting history predicts 63.8% of held-out votes (AUC 0.645), barely ahead of always predicting the petitioner (61.9%). Adding argument behavior raises accuracy to 68.1% and AUC to 0.724, a gain of 4.3 points (95% interval 2.7 to 5.7, resampling whole cases). The strongest signals are about where a justice directs attention: justices speak more to, and cut off more often, the side they go on to vote against. Counting questions alone is not enough to beat the petitioner baseline.
+date: 2026-12-13
+bibliography: references.bib
+title-block-banner: "#041e42"
+title-block-banner-color: "white"
+---
+
+## Introduction
+
+Oral argument is the one part of a Supreme Court case in which the justices reason in public before deciding. Lawyers and journalists routinely read those exchanges for hints of the outcome, and earlier research supports the habit: the side that receives more questions is more likely to lose [@johnson_inquiring_2009; @epstein_inferring_2010]. A separate line of work predicts votes without using argument at all, from case characteristics and the justices' past behavior [@katz_general_2017].
+
+This project connects the two. Our research question is:
+
+> **Once case background is known, how much does oral argument behavior improve predictions of each justice's vote?**
+
+The word *improve* matters. Argument behavior could look predictive simply because it reflects things already known about the case, such as a justice's usual leanings or which lower court is under review. We therefore compare three models on the same held-out votes: one that sees only case facts and justice history, one that sees only argument behavior, and one that sees both. The answer to our question is the gap between the first and the third.
+
+We find that the gap is real, though moderate. Argument behavior adds 4.3 percentage points of accuracy and 0.079 of AUC on 14 terms the models never saw. On its own, it also predicts better than case background does.
+
+## Data and Methods
+
+### Data sources
+
+We combine three public sources, summarized in @tbl-sources.
+
+| Source | What it provides | Coverage |
+|:-------------------|:-----------------------------------|:-------------------|
+| ConvoKit Supreme Court corpus [@danescu_echoes_2012; @chang_convokit_2020] | Transcribed turns with speaker, side, and timestamps | 1955–2019: 1,700,789 turns, 6,733 cases |
+| Oyez extension [@kang_extended] | The same structure for recent terms | 2020–2023: 74,926 turns, 237 cases |
+| Supreme Court Database [@scdb_2024] | Case facts and every justice's vote | 1946–2023: 10,783 dockets, 96,577 votes |
+
+: Data sources. {#tbl-sources tbl-colwidths="[34,36,30]"}
+
+The full corpus is 8.4 GB unzipped. We matched 6,959 of the 6,970 argued cases (99.84%) to the Supreme Court Database (SCDB): 6,721 through identifiers in the case metadata and 238 by exact term and docket number.
+
+@fig-terms shows the result. The Court hears roughly half as many cases per term as it did in the 1980s, and about 60% of votes go to the petitioner, the party that asked the Court to take the case. Any useful model has to beat that base rate.
+
+![Argued cases per term (top) and share of justice votes for the petitioner (bottom), 1955–2023.](images/cases-and-votes-by-term.png){#fig-terms fig-alt="Two stacked charts. Cases per term fall from about 140 in the 1980s to about 60 in recent years. The petitioner's vote share varies between 50 and 72 percent around an average of 60.1 percent." width=75%}
+
+### Unit of analysis and labels
+
+Each row is **one justice's vote in one case**. The label is 1 if the justice voted for the petitioner and 0 if for the respondent, derived from SCDB's winning party and whether the justice was in the majority. These labels agree with ConvoKit's own on all 58,112 votes that can be compared. We did not use the extension's vote labels, because a bug in its scraper marks every vote as unavailable when the respondent wins.
+
+The table starts from the votes and attaches argument features afterward. A justice who said nothing therefore stays in the data, with zero counts and a "silent" flag. The final modeling table has 62,338 rows and 88 columns, with 60,194 usable labels.
+
+### Data problems that shaped the design
+
+- **Unknown sides in early terms.** In the 1950s and 1960s, 44–57% of lawyer turns have no recorded side, so we cannot tell whom a justice was questioning. From the 1980s on the share is about 1–2%. We therefore model from **1980 onward** (34,237 votes).
+- **Future justices tagged as justices.** John Roberts argued 39 cases as a lawyer before joining the Court, and those turns carry his justice ID. Starting from recorded votes keeps them out of his features.
+- **Procedural lines.** "We'll hear argument next" and "the case is submitted" fall within the petitioner's time and would look like attention to the petitioner. We remove them.
+- **Uncredited speech.** 88,103 turns (about 5%) have no identified speaker, mostly in older terms. Some apparent silence is really unattributed speech.
+
+### Features
+
+We group features by when and how they become known (@tbl-features).
+
+| Group | Examples |
+|:-----------------|:-------------------------------------------------------|
+| Case facts | Lower-court direction, how the case reached the Court, whether the United States is a party, issue area |
+| Justice history | Past share of liberal votes and of votes for petitioners, and how the justice's ideology lines up with the lower-court ruling |
+| Argument behavior | Share of words aimed at each side, questions, interruptions, delay before the first question, lawyer airtime, and the rest of the bench's behavior |
+| Context | Remote or turn-taking format, transcript quality |
+
+: Feature groups. Context features are included in every model. {#tbl-features tbl-colwidths="[24,76]"}
+
+A justice's turn is assigned to a side according to which lawyer is at the podium. An **interruption** is a change of speaker where the previous turn ends in the transcript's cut-off mark (`--`), excluding very short replies, resumed sentences, and turns that hand the floor back. **Questions** are counted as question marks, which is a proxy.
+
+Two safeguards prevent information from leaking backward in time. Justice history uses **earlier terms only**, and the build fails if any SCDB field known only after the decision, such as the vote split or the opinion author, appears in the table.
+
+### Spark pipeline
+
+The pipeline is five Apache Spark jobs [@zaharia_apache_2016] that read raw files from a private S3 bucket and write Parquet tables partitioned by term. We ran them on a Spark 4.3 standalone cluster on EC2: one master and three workers, all t3.large, giving 6 executor cores and 19.9 GiB of worker memory (@fig-master). @tbl-jobs lists the jobs. The final run took about 11 minutes with no failed tasks.
+
+| Job | Purpose | Time | Tasks | Read | Shuffle |
+|:-----------|:-------------------------------|----:|----:|----:|----:|
+| Check raw | Verify file sizes, row counts, and encodings (20/20 passed) | 70 s | 75 | 2.0 GB | – |
+| Labels | Match cases to SCDB and derive votes | 132 s | 435 | 4.0 GB | 7 MB |
+| Vote table | One row per justice per case | 107 s | 370 | 3.9 GB | 12 MB |
+| Utterances | Clean and order 1.78M turns | 124 s | 69 | 2.0 GB | 365 MB |
+| Modeling table | Build and join all features | 247 s | 2,339 | 1.3 GB | 760 MB |
+
+: Spark jobs on the cluster, from the Spark event logs. {#tbl-jobs tbl-colwidths="[18,38,10,11,11,12]"}
+
+![Spark master page during the labels job, with three workers alive and all six cores in use.](images/spark-master-ui.jpg){#fig-master fig-alt="Screenshot of the Spark master web page listing three live workers with two cores each and one running application." width=70%}
+
+**The small-files problem.** Our first attempt taught us the most about running Spark on S3. The vote table job finished computing in about 6 minutes, then spent roughly 28 more committing output before we stopped it. Each of Spark's 200 shuffle partitions was writing its own file into each of 69 term folders, or about 13,500 tiny files, and S3 implements each rename as a copy. Repartitioning by term before writing, so that each term gets one file, and lowering the shuffle partitions to 24 fixed it (@tbl-smallfiles).
+
+```python
+(df.repartition("term")
+   .write.mode("overwrite")
+   .partitionBy("term")
+   .parquet(path))
+```
+
+| | Before | After |
+|:---------------------|---------------------:|----------:|
+| Labels job | 388 s | 132 s |
+| Vote table job | over 2,055 s (stopped) | 107 s |
+| Files in the vote table | about 13,500 | 69 |
+
+: Effect of writing one file per term. {#tbl-smallfiles}
+
+The cluster's output matches a run of the same code on a laptop: the same table dimensions, the same number of valid votes, and the same single-feature AUCs.
+
+### Models and evaluation
+
+We train logistic regression and gradient-boosted trees with Spark MLlib [@meng_mllib_2016] on three feature sets:
+
+- **Case model:** case facts and justice history (29 features)
+- **Argument model:** oral argument behavior (45 features)
+- **Combined model:** both (66 features; the 8 context features are shared)
+
+The split is **chronological**. We choose settings by fitting on 1980–1999 and validating on 2000–2009, refit on 1980–2009, and test once on **2010–2023** (7,725 votes in 879 cases). Category encoding, imputation, and scaling are fit inside the MLlib pipeline on training years only. No case appears in both training and test data.
+
+We report accuracy and AUC, the probability that the model ranks a randomly chosen petitioner vote above a randomly chosen respondent vote (0.5 is a coin flip). Votes within a case are not independent, so our confidence intervals come from 1,000 bootstrap draws that resample **whole cases**.
+
+The training job has so far run in local Spark, on the same feature table the cluster built.
+
+## Results
+
+### Argument behavior improves vote prediction
+
+@tbl-results gives the main result. Case background alone beats the petitioner baseline by about 2 points. Argument behavior alone does better than that, and the two together do best.
+
+```{=latex}
+\needspace{14\baselineskip}
+```
+
+| Model | Features | Accuracy | AUC |
+|:--------------------------------------------------|-----:|-----:|-----:|
+| Baseline: always predict the petitioner | – | 61.9% | 0.500 |
+| Baseline: vote against the side questioned more | – | 59.2% | 0.627 |
+| Case model | 29 | 63.8% | 0.645 |
+| Argument model | 45 | 66.6% | 0.700 |
+| **Combined model** | 66 | **68.1%** | **0.724** |
+
+: Test results on 2010–2023 (7,725 votes, 879 cases). The three models are logistic regressions. {#tbl-results tbl-colwidths="[58,14,14,14]"}
+
+@tbl-gain measures the improvement from adding argument behavior to the case model. Both intervals exclude zero.
+
+| Comparison | Accuracy gain (points) | AUC gain |
+|:---------------------------------|:--------------------|:----------------------|
+| Combined vs. case model | +4.3 (2.7 to 5.7) | +0.079 (0.061 to 0.097) |
+| Same, without opinion-coded fields | +4.6 (3.1 to 6.1) | +0.079 |
+
+: Gain from adding argument behavior, with 95% intervals bootstrapped by case. {#tbl-gain tbl-colwidths="[42,28,30]"}
+
+The second row is a robustness check. SCDB codes a case's issue area and law type from the written opinion, so strictly speaking they are recorded after the decision. Removing them leaves the conclusion unchanged: accuracy is 64.0% for the case model and 68.6% for the combined model.
+
+Gradient-boosted trees did slightly worse than logistic regression on every feature set (67.0% and 0.708 for the combined model), so we report the simpler model.
+
+### Where justices direct attention
+
+The most informative features describe *which side* got the hard time, as @tbl-auc shows. A value below 0.5 means that higher values go with votes *against* the petitioner, so distance from 0.5 in either direction is signal.
+
+| Feature | AUC |
+|:------------------------------------------------------------|-----:|
+| Share of the justice's words aimed at the petitioner | 0.341 |
+| Interruptions of the petitioner's lawyer minus the respondent's | 0.362 |
+| Questions to the petitioner minus questions to the respondent | 0.377 |
+| Petitioner's lawyer airtime minus the respondent's | 0.615 |
+| Delay before first speaking to the petitioner minus the respondent | 0.574 |
+| *For comparison:* justice's ideology relative to the lower-court ruling | 0.647 |
+
+: How well single features separate votes, 1980–2023. {#tbl-auc tbl-colwidths="[84,16]"}
+
+@fig-metrics shows the shape of these relationships. A justice who spends about 15% of their words on the petitioner's lawyer votes for the petitioner about 81% of the time. At about 80% of their words, that falls to about 40%. Measures of volume or style that do not refer to a side, such as how much a justice talks overall or how long their turns are, carry almost no signal on their own.
+
+![Share of votes for the petitioner across nine argument metrics, 1980–2023. The dashed line is the overall share. The AUCs shown come from our exploratory analysis and differ slightly from @tbl-auc, which uses the final Spark features with procedural lines removed.](images/argument-metrics-vs-vote.png){#fig-metrics fig-alt="Nine small line charts. Votes for the petitioner fall steeply as questions, words, and interruptions aimed at the petitioner rise, climb with the petitioner's lawyer airtime, and are nearly flat for volume and style measures."}
+
+### Why counting questions is not enough
+
+The familiar rule that justices vote against the side they question more does describe the data (@fig-questions). Justices who asked the petitioner at least 10 more questions than the respondent voted for the petitioner 37% of the time, compared with 82% at the other extreme.
+
+As a *prediction rule*, however, it fails: its 59.2% test accuracy is lower than always choosing the petitioner. Because petitioners win most votes, a small imbalance in questions is not enough to make a respondent vote more likely than not. The curve crosses 50% only when the petitioner receives several more questions. The signal has to be weighed against the base rate, which is what the fitted models do.
+
+![Votes for the petitioner by the difference in questions asked to each side, 1980–2023. Bars are 95% intervals bootstrapped by case.](images/question-side-vote-curve.png){#fig-questions fig-alt="Line chart falling from 82 percent of votes for the petitioner when the respondent gets ten or more extra questions to 37 percent when the petitioner does." width=85%}
+
+### What justices say to each side
+
+Justices direct 59% of their turns at the side they will vote against. The wording differs too. @fig-words compares vocabulary using the log-odds method of @monroe_fightin_2008. Toward the side they oppose, justices use words of challenge ("but", "that's", "don't", "why"). Toward the side they favor, they use words for working out a rule ("would", "suppose", "could", "clarify", "test"). Some words reflect case topics instead of tone, such as "penalty" and "rent".
+
+![Words most associated with turns aimed at the side a justice votes against (left) and for (right), 1980–2023.](images/words-by-side.png){#fig-words fig-alt="Two bar charts of words ranked by z-score. Left: people, but, congress, that's, who, says. Right: mr, would, suppose, justice, position, hear."}
+
+We also tested whether the *meaning* of a turn adds information, using sentence embeddings [@reimers_sentence_2019]. A classifier trained on 1980–2009 turns to recognize an "opposed" tone was barely better than chance on a single later turn (AUC 0.525). Averaged over everything a justice said to each side, the tone difference reached an AUC of 0.431 on 5,289 votes from 2010–2023. That is weaker than the counts but only loosely correlated with them (Spearman 0.19), so it may add something new. It is not yet part of the models above.
+
+### Arguments have changed
+
+Justices talk far more than they used to (@fig-eras). The median justice spoke 107 words per case in 1955–1979 and 573 in 2020–2023, while the share of votes by a silent justice fell from 29% to 2.5%. Our test period therefore differs from our training period, and the models still gain from argument features despite that shift.
+
+![Justice participation by era, relative to 1955–1979. Labels give the actual values.](images/justice-talk-by-era.png){#fig-eras fig-alt="Grouped bars by era. Silent share falls from 29.1 to 2.5 percent, median words rise from 107 to 573, and median question marks rise from 3 to 11." width=85%}
+
+### Limitations
+
+- **Prediction, not causation.** Our results show that argument behavior reveals information about votes. They do not show that argument changes votes.
+- **Exploration covered the test years.** The models were never fit or tuned on 2010–2023, but the exploratory analysis that suggested our features looked at votes from 1980–2023. The test is therefore not entirely blind.
+- **Proxies.** Question marks stand in for questions, and transcript dashes stand in for interruptions. Both depend on transcription style.
+- **A change of source in 2020.** The 2020–2023 transcripts come from a different source, at the same time as the Court changed its argument format. We cannot fully separate the two.
+
+## Future Work / Next Steps
+
+1. **Train on the cluster.** Move the model training job, the one step still run in local Spark, onto the same cluster as the rest of the pipeline.
+2. **Find where the gain comes from.** Use the saved test predictions to split the improvement by close (5–4) cases, by justice, and for the 2020–2021 telephone arguments.
+3. **Add tone to the models.** Include the embedding-based tone score as a feature and measure whether it improves on the counts.
+4. **Recover earlier terms.** Infer unknown lawyer sides from speaking order (petitioner, respondent, rebuttal), which could bring 1955–1979 back into the analysis.
+
+## Data and Code Availability
+
+All code is available at the project's [GitHub repository](https://github.com/yg458-yanzhen/supreme-court-vote-prediction). The Spark jobs are in `pipeline/`, the exploratory notebooks in `notebooks/`, and the cluster logs and screenshots in `reports/cluster/`. `DATA_SETUP.md` explains how to rebuild everything from the raw files.
+
+The raw data are public:
+
+- [ConvoKit Supreme Court corpus](https://convokit.cornell.edu/documentation/supreme.html)
+- [Supreme Court Dataset Extended](https://github.com/jeeyonkang/Supreme-Court-Dataset-Extended) (2020–2023 terms)
+- [Supreme Court Database, 2024 Release 01](https://scdb.la.psu.edu/data/2024-release-01/)
+
+Our processed tables are in a private S3 bucket and can be regenerated with the pipeline.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
